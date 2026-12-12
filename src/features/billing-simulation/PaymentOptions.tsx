@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { DemoPill } from '@/components/common/DemoPill';
 import { Banknote, CreditCard, QrCode as QrIcon, type LucideIcon } from '@/components/common/icons';
-import { paymentLabels } from '@/features/orders/orderSelectors';
+import { paymentLabel } from '@/features/orders/orderSelectors';
+import { useT } from '@/i18n';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { Order, Paise, PaymentMethod } from '@/types';
 import { formatMoney } from '@/utils/money';
@@ -24,6 +25,7 @@ interface PaymentOptionsProps {
 
 /** Cash, GPay or Card, with a QR code for GPay. */
 export function PaymentOptions({ order, totalPaise, selected, onSelect }: PaymentOptionsProps) {
+  const t = useT();
   const { height } = useWindowDimensions();
   return (
     <>
@@ -35,12 +37,12 @@ export function PaymentOptions({ order, totalPaise, selected, onSelect }: Paymen
               key={id}
               onPress={() => onSelect(id)}
               accessibilityRole="radio"
-              accessibilityLabel={paymentLabels[id]}
+              accessibilityLabel={paymentLabel(id)}
               accessibilityState={{ selected: active, checked: active }}
               style={[styles.method, active && styles.methodSelected]}>
               <Icon size={24} color={active ? colors.primary : colors.textSecondary} strokeWidth={1.75} />
               <AppText variant="label" color={active ? 'primary' : 'text'}>
-                {paymentLabels[id]}
+                {paymentLabel(id)}
               </AppText>
             </Pressable>
           );
@@ -52,11 +54,11 @@ export function PaymentOptions({ order, totalPaise, selected, onSelect }: Paymen
             value={buildUpiLink(order, totalPaise)}
             // Small phones get a smaller code so all of it shows without scrolling.
             size={height < 640 ? 176 : 224}
-            label={`Payment QR code for ${formatMoney(totalPaise)}`}
+            label={t('Payment QR code for {amount}', { amount: formatMoney(totalPaise) })}
           />
           {isDemoPayee() && <DemoPill label="Demo QR — dummy UPI ID" />}
           <AppText variant="caption" color="textSecondary" align="center">
-            This app cannot see GPay payments. Check that the money has arrived before you confirm.
+            {t('This app cannot see GPay payments. Check that the money has arrived before you confirm.')}
           </AppText>
         </View>
       )}

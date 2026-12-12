@@ -1,7 +1,15 @@
-import type { Timestamp } from '@/types';
+import { getLanguage, t } from '@/i18n';
+import type { Language, Timestamp } from '@/types';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS: Record<Language, string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  ta: ['ஜன.', 'பிப்.', 'மார்ச்', 'ஏப்.', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக.', 'செப்.', 'அக்.', 'நவ.', 'டிச.'],
+};
+const DAYS: Record<Language, string[]> = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  ta: ['ஞாயிறு', 'திங்கள்', 'செவ்வாய்', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'],
+};
+const monthName = (date: Date) => MONTHS[getLanguage()][date.getMonth()];
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -15,27 +23,30 @@ export function formatTime(at: Timestamp): string {
 
 export function formatDate(at: Timestamp): string {
   const date = new Date(at);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getDate()} ${monthName(date)} ${date.getFullYear()}`;
 }
 
 export function formatLongDate(at: Timestamp): string {
   const date = new Date(at);
-  return `${DAYS[date.getDay()]}, ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return `${DAYS[getLanguage()][date.getDay()]}, ${date.getDate()} ${monthName(date)}`;
 }
 
 /** Elapsed time such as "Just now", "24 min" or "1 h 05 min". */
 export function formatElapsed(from: Timestamp, to: Timestamp): string {
   const minutes = Math.max(0, Math.floor((to - from) / MINUTE));
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+  if (minutes < 1) return t('Just now');
+  if (minutes < 60) return t('{minutes} min', { minutes });
+  return t('{hours} h {minutes} min', {
+    hours: Math.floor(minutes / 60),
+    minutes: String(minutes % 60).padStart(2, '0'),
+  });
 }
 
 export function getGreeting(at: Timestamp): string {
   const hour = new Date(at).getHours();
-  if (hour >= 5 && hour < 12) return 'Good morning';
-  if (hour >= 12 && hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour >= 5 && hour < 12) return t('Good morning');
+  if (hour >= 12 && hour < 17) return t('Good afternoon');
+  return t('Good evening');
 }
 
 /** Whole calendar days between a timestamp and now: 0 = today, 1 = yesterday. */

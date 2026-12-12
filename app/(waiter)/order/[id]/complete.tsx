@@ -9,8 +9,9 @@ import { ScreenContainer } from '@/components/common/ScreenContainer';
 import { ErrorState } from '@/components/common/States';
 import { SuccessAnimation } from '@/components/common/SuccessAnimation';
 import { awaitsTableRelease, summarizeOrder } from '@/features/orders/orderLogic';
-import { formatOrderNumber, paymentLabels } from '@/features/orders/orderSelectors';
+import { formatOrderNumber, paymentLabel } from '@/features/orders/orderSelectors';
 import { startCleaning } from '@/features/tables/tableActions';
+import { useT } from '@/i18n';
 import { useOrder } from '@/stores/orderStore';
 import { showToast } from '@/stores/toastStore';
 import { colors, spacing } from '@/theme/tokens';
@@ -20,6 +21,7 @@ import { formatTime } from '@/utils/time';
 
 /** Confirmation after a simulated bill, and the start of cleaning the table. */
 export default function OrderCompleteScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const order = useOrder(id);
@@ -28,9 +30,9 @@ export default function OrderCompleteScreen() {
   if (!order || order.closedAt === null) {
     return (
       <ErrorState
-        title="Order not completed"
-        message="This order is still open or no longer exists."
-        action={{ label: 'Return to Tables', onPress: returnToTables }}
+        title={t('Order not completed')}
+        message={t('This order is still open or no longer exists.')}
+        action={{ label: t('Return to Tables'), onPress: returnToTables }}
       />
     );
   }
@@ -45,15 +47,15 @@ export default function OrderCompleteScreen() {
       return;
     }
     haptics.success();
-    showToast(`Table ${order.tableId} is being cleaned.`);
+    showToast(t('Table {table} is being cleaned.', { table: order.tableId }));
     returnToTables();
   };
 
   const details = [
-    { label: 'Table', value: order.tableId },
-    { label: 'Order', value: formatOrderNumber(order.number) },
-    ...(order.paymentMethod ? [{ label: 'Payment', value: paymentLabels[order.paymentMethod] }] : []),
-    { label: 'Completed', value: formatTime(order.closedAt) },
+    { label: t('Table'), value: order.tableId },
+    { label: t('Order'), value: formatOrderNumber(order.number) },
+    ...(order.paymentMethod ? [{ label: t('Payment'), value: paymentLabel(order.paymentMethod) }] : []),
+    { label: t('Completed'), value: formatTime(order.closedAt) },
   ];
 
   return (
@@ -62,16 +64,16 @@ export default function OrderCompleteScreen() {
         <SuccessAnimation size={96} />
         <View style={styles.heading}>
           <AppText variant="screenTitle" accessibilityRole="header">
-            Order completed
+            {t('Order completed')}
           </AppText>
           <AppText color="textSecondary" align="center">
-            Simulated billing — payment recorded on this device only.
+            {t('Simulated billing — payment recorded on this device only.')}
           </AppText>
         </View>
         <Card style={styles.card}>
           <View style={styles.amount}>
             <AppText variant="caption" color="textSecondary">
-              Estimated total
+              {t('Estimated total')}
             </AppText>
             <AppText variant="amount">{formatMoney(summarizeOrder(order).totalPaise)}</AppText>
           </View>
@@ -87,13 +89,13 @@ export default function OrderCompleteScreen() {
         {canStartCleaning ? (
           <>
             <AppText variant="caption" color="textSecondary" align="center">
-              Clean table {order.tableId} before seating new guests.
+              {t('Clean table {table} before seating new guests.', { table: order.tableId })}
             </AppText>
-            <PrimaryButton label="Start Cleaning" icon={Sparkles} onPress={() => void clean()} />
-            <SecondaryButton label="Return to Tables" onPress={returnToTables} />
+            <PrimaryButton label={t('Start Cleaning')} icon={Sparkles} onPress={() => void clean()} />
+            <SecondaryButton label={t('Return to Tables')} onPress={returnToTables} />
           </>
         ) : (
-          <PrimaryButton label="Return to Tables" onPress={returnToTables} />
+          <PrimaryButton label={t('Return to Tables')} onPress={returnToTables} />
         )}
       </BottomBar>
     </ScreenContainer>

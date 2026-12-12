@@ -8,10 +8,10 @@ import { orderStatusStyles, StatusBadge } from '@/components/common/StatusBadge'
 import { mealLabel } from '@/features/menu/menuLogic';
 import { summarizeOrder } from '@/features/orders/orderLogic';
 import { displayStatus, formatOrderNumber } from '@/features/orders/orderSelectors';
+import { plural, useT } from '@/i18n';
 import { useWaiterName } from '@/stores/authStore';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { Order } from '@/types';
-import { plural } from '@/utils/text';
 import { formatDate, formatElapsed, formatTime } from '@/utils/time';
 import { TableSquare } from './OrderFacts';
 
@@ -23,6 +23,7 @@ interface OrderCardProps {
 
 /** Summary of an active or closed order. The details adapt to its state. */
 export const OrderCard = memo(function OrderCard({ order, now, onPress }: OrderCardProps) {
+  const t = useT();
   const waiterName = useWaiterName(order.waiterId);
   const summary = summarizeOrder(order);
   const status = orderStatusStyles[displayStatus(order)];
@@ -31,7 +32,11 @@ export const OrderCard = memo(function OrderCard({ order, now, onPress }: OrderC
     <Pressable
       onPress={() => onPress(order.id)}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${formatOrderNumber(order.number)}, table ${order.tableId}, ${status.label}. View details`}
+      accessibilityLabel={t('Order {number}, table {table}, {status}. View details', {
+        number: formatOrderNumber(order.number),
+        table: order.tableId,
+        status: t(status.label),
+      })}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.top}>
         <TableSquare tableId={order.tableId} />
@@ -47,7 +52,7 @@ export const OrderCard = memo(function OrderCard({ order, now, onPress }: OrderC
           <AppText variant="caption" color="textSecondary">
             {order.closedAt === null
               ? `${formatTime(order.createdAt)} · ${formatElapsed(order.createdAt, now)}`
-              : `${formatDate(order.closedAt)} · Closed ${formatTime(order.closedAt)}`}
+              : t('{date} · Closed {time}', { date: formatDate(order.closedAt), time: formatTime(order.closedAt) })}
           </AppText>
         </View>
       </View>
@@ -55,7 +60,7 @@ export const OrderCard = memo(function OrderCard({ order, now, onPress }: OrderC
         <View style={styles.progress}>
           <ProgressBar progress={summary.progress} />
           <AppText variant="caption" color="textSecondary">
-            {summary.servedQty} of {summary.activeQty} served
+            {t('{served} of {total} served', { served: summary.servedQty, total: summary.activeQty })}
           </AppText>
         </View>
       )}
@@ -63,12 +68,12 @@ export const OrderCard = memo(function OrderCard({ order, now, onPress }: OrderC
         <View style={styles.amount}>
           <MoneyText paise={summary.totalPaise} variant="cardTitle" />
           <AppText variant="caption" color="textSecondary">
-            {closed ? plural(summary.activeQty, 'item') : 'Estimated'}
+            {closed ? plural(summary.activeQty, 'item') : t('Estimated')}
           </AppText>
         </View>
         <View style={styles.details}>
           <AppText variant="label" color="primary">
-            View Details
+            {t('View Details')}
           </AppText>
           <ChevronRight size={18} color={colors.primary} />
         </View>

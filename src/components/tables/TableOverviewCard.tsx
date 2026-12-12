@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { Card } from '@/components/common/Card';
+import { useT } from '@/i18n';
 import { colors, spacing } from '@/theme/tokens';
 
 interface TableOverviewCardProps {
@@ -10,10 +11,11 @@ interface TableOverviewCardProps {
 }
 
 export function TableOverviewCard({ total, available, active }: TableOverviewCardProps) {
+  const t = useT();
   const stats = [
-    { label: 'Total tables', value: total },
-    { label: 'Available', value: available },
-    { label: 'Active', value: active },
+    { label: t('Total tables'), value: total },
+    { label: t('Available'), value: available },
+    { label: t('Active'), value: active },
   ];
   return (
     <Card tone="navy" style={styles.card}>

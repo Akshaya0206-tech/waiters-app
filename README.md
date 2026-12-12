@@ -12,7 +12,7 @@ connection to billing software. Dishes, prices and availability are sample value
 - Expo Router for navigation
 - Zustand for state, AsyncStorage for persistence
 - Reanimated, Expo Haptics, Lucide icons, React Native SVG
-- Plus Jakarta Sans, bundled with the app
+- Plus Jakarta Sans for English and Hind Madurai for Tamil, bundled with the app
 - Jest and React Native Testing Library
 
 ## Install and run
@@ -65,6 +65,7 @@ app/                        Screens and navigation (Expo Router)
   (waiter)/order/[id]/      Order details, bill and completion
 src/
   components/               Reusable UI: common, auth, tables, menu, orders
+  i18n/                     English and Tamil text
   features/                 Business rules and actions, without UI
     billing-simulation/     Prototype-only billing controls
   mocks/                    Waiters, tables, menu and seed orders
@@ -72,7 +73,7 @@ src/
   stores/                   Zustand stores and persistence
   theme/                    Colours, type, spacing
   hooks/  utils/  types/
-tests/                      Business rules, brief scenarios and a UI journey
+tests/                      Business rules, brief scenarios, translations and UI journeys
 ```
 
 ### How state works
@@ -85,11 +86,26 @@ tests/                      Business rules, brief scenarios and a UI journey
 
 Business rules live in `src/features/orders/orderLogic.ts` as pure functions.
 
+## Languages
+
+The app runs in English and Tamil. The switch is on the sign-in screen and under **Profile > Language**. It takes effect
+at once and is remembered on the device. English is the default.
+
+- **Text:** `src/i18n/ta.ts` lists every English sentence with its Tamil translation. To correct the Tamil, edit the
+  right-hand side. Keep values in braces, such as `{table}`, exactly as they are.
+- **New text:** write `t('Your sentence')` in the component and add the same sentence to `ta.ts`. `npm run check` fails
+  if the translation or one of its values is missing.
+- **Names:** dishes, categories and waiters have a `nameTa` next to `name` in `src/mocks`. Without it the app shows the
+  English name. Menu search accepts both.
+
+The brand name, table numbers, item codes and notes typed by waiters are not translated.
+
 ## Replace the demo menu
 
 Edit `src/mocks/menu.ts`:
 
 1. Replace the entries in `mockMenuItems`. Codes must be unique, and prices are entered in rupees.
+   Add the Tamil name of each dish.
 2. To change categories, update `menuCategories` and the `MenuCategoryId` type in `src/types/index.ts`.
 3. `src/mocks/orders.ts` refers to dishes by code. Update the codes used there too.
 4. Run `npm run check`. `tests/menu.test.ts` asserts the size and filtering of the demo menu, so adjust it to match.

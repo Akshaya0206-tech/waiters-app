@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useT, useLanguage } from '@/i18n';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { colors, fontFamily, LARGE_TEXT_SCALE, MAX_SYSTEM_FONT_SCALE, radius, sizes, spacing } from '@/theme/tokens';
 import { Search, X } from './icons';
@@ -10,6 +11,8 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ value, onChangeText, placeholder }: SearchBarProps) {
+  const t = useT();
+  const language = useLanguage();
   const largeText = usePreferencesStore((state) => state.largeText);
   return (
     <View style={styles.container}>
@@ -25,13 +28,16 @@ export function SearchBar({ value, onChangeText, placeholder }: SearchBarProps) 
         returnKeyType="search"
         selectTextOnFocus
         maxFontSizeMultiplier={MAX_SYSTEM_FONT_SCALE}
-        style={[styles.input, { fontSize: 15 * (largeText ? LARGE_TEXT_SCALE : 1) }]}
+        style={[
+          styles.input,
+          { fontFamily: fontFamily[language].medium, fontSize: 15 * (largeText ? LARGE_TEXT_SCALE : 1) },
+        ]}
       />
       {value.length > 0 && (
         <Pressable
           onPress={() => onChangeText('')}
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('Clear search')}
           style={styles.clear}>
           <X size={18} color={colors.textSecondary} />
         </Pressable>
@@ -58,7 +64,6 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.sm,
     paddingVertical: 0,
     color: colors.text,
-    fontFamily: fontFamily.medium,
     // @ts-expect-error Web-only: the container already shows focus.
     outlineStyle: 'none',
   },

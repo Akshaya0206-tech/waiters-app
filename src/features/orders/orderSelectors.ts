@@ -1,10 +1,11 @@
+import { t, type PlainKey } from '@/i18n';
 import type { CancellationReason, Order, PaymentMethod } from '@/types';
 import { daysAgo } from '@/utils/time';
 import { holdsTable, isActiveOrder, summarizeOrder } from './orderLogic';
 
 export const formatOrderNumber = (number: number) => `#${String(number).padStart(4, '0')}`;
 
-export const CANCELLATION_REASONS: { id: CancellationReason; label: string }[] = [
+export const CANCELLATION_REASONS: { id: CancellationReason; label: PlainKey }[] = [
   { id: 'CUSTOMER_CHANGED_MIND', label: 'Customer changed mind' },
   { id: 'ITEM_UNAVAILABLE', label: 'Item unavailable' },
   { id: 'INCORRECT_ORDER', label: 'Incorrect order' },
@@ -12,9 +13,10 @@ export const CANCELLATION_REASONS: { id: CancellationReason; label: string }[] =
 ];
 
 export const cancellationLabel = (reason: CancellationReason) =>
-  CANCELLATION_REASONS.find((entry) => entry.id === reason)?.label ?? 'Other';
+  t(CANCELLATION_REASONS.find((entry) => entry.id === reason)?.label ?? 'Other');
 
-export const paymentLabels: Record<PaymentMethod, string> = { CASH: 'Cash', GPAY: 'GPay', CARD: 'Card' };
+const paymentLabels: Record<PaymentMethod, PlainKey> = { CASH: 'Cash', GPAY: 'GPay', CARD: 'Card' };
+export const paymentLabel = (method: PaymentMethod) => t(paymentLabels[method]);
 
 /** What the waiter sees. Serving progress is derived, never stored on the order. */
 export type DisplayStatus = 'PENDING' | 'SERVING' | 'READY' | 'BILLING' | 'COMPLETED' | 'CANCELLED';

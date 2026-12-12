@@ -17,6 +17,7 @@ import { findOrderHoldingTable } from '@/features/orders/orderSelectors';
 import { markTableAvailable, startCleaning } from '@/features/tables/tableActions';
 import { areaLabel, countTables, deriveTableStatus, selectTableViews } from '@/features/tables/tableLogic';
 import { useNow } from '@/hooks/useNow';
+import { localName, useT } from '@/i18n';
 import { useCurrentWaiter } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { useOrderStore } from '@/stores/orderStore';
@@ -29,15 +30,10 @@ import { formatElapsed, formatLongDate, getGreeting } from '@/utils/time';
 
 type AreaFilter = 'ALL' | TableArea;
 
-const areaFilters: { id: AreaFilter; label: string }[] = [
-  { id: 'ALL', label: 'All Tables' },
-  { id: 'AC', label: areaLabel('AC') },
-  { id: 'NON_AC', label: areaLabel('NON_AC') },
-];
-
 const GRID_GAP = 10;
 
 export default function TablesScreen() {
+  const t = useT();
   const router = useRouter();
   const now = useNow();
   const waiter = useCurrentWaiter();
@@ -54,6 +50,12 @@ export default function TablesScreen() {
 
   const views = useMemo(() => selectTableViews(tables, orders), [tables, orders]);
   const visibleViews = area === 'ALL' ? views : views.filter((view) => view.table.area === area);
+
+  const areaFilters: { id: AreaFilter; label: string }[] = [
+    { id: 'ALL', label: t('All Tables') },
+    { id: 'AC', label: areaLabel('AC') },
+    { id: 'NON_AC', label: areaLabel('NON_AC') },
+  ];
 
   const columns = width >= 600 ? 4 : 3;
   const gridWidth = Math.min(width, sizes.maxContentWidth) - spacing.lg * 2;
@@ -103,14 +105,14 @@ export default function TablesScreen() {
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <AppText variant="micro" color="primary" weight="bold" style={styles.restaurant}>
-              MANI’S RESTAURANT
+              {t('MANI’S RESTAURANT')}
             </AppText>
             <DemoPill />
           </View>
           <View style={styles.headerRow}>
             <View style={styles.greeting}>
               <AppText variant="screenTitle" accessibilityRole="header" numberOfLines={2}>
-                {getGreeting(now)}, {waiter?.name}
+                {getGreeting(now)}, {waiter && localName(waiter)}
               </AppText>
               <AppText variant="caption" color="textSecondary">
                 {formatLongDate(now)}
@@ -119,9 +121,9 @@ export default function TablesScreen() {
             <Pressable
               onPress={() => router.navigate('/profile')}
               accessibilityRole="button"
-              accessibilityLabel="Open profile"
+              accessibilityLabel={t('Open profile')}
               hitSlop={4}>
-              <Avatar name={waiter?.name ?? ''} size={48} />
+              <Avatar name={waiter ? localName(waiter) : ''} size={48} />
             </Pressable>
           </View>
         </View>
@@ -151,9 +153,11 @@ export default function TablesScreen() {
         target={cleaningTarget}
         visible={cleaningOpen}
         onClose={closeCleaning}
-        onStartCleaning={({ id, tableId }) => void updateTable(startCleaning(id), `Table ${tableId} is being cleaned.`)}
+        onStartCleaning={({ id, tableId }) =>
+          void updateTable(startCleaning(id), t('Table {table} is being cleaned.', { table: tableId }))
+        }
         onMarkAvailable={({ id, tableId }) =>
-          void updateTable(markTableAvailable(id), `Table ${tableId} is available for new guests.`)
+          void updateTable(markTableAvailable(id), t('Table {table} is available for new guests.', { table: tableId }))
         }
       />
     </ScreenContainer>

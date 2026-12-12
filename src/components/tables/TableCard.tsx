@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { UserRound, Users } from '@/components/common/icons';
 import { tableStatusStyles } from '@/components/common/StatusBadge';
+import { plural, useLanguage, useT } from '@/i18n';
 import { useWaiterName } from '@/stores/authStore';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { RestaurantTable, TableStatus } from '@/types';
-import { plural } from '@/utils/text';
 import { TableIllustration } from './TableIllustration';
 
 interface TableCardProps {
@@ -34,17 +34,19 @@ export const TableCard = memo(function TableCard({
   width,
   onPress,
 }: TableCardProps) {
+  const t = useT();
+  const language = useLanguage();
   const waiterName = useWaiterName(waiterId ?? '');
   const style = tableStatusStyles[status];
   const isAvailable = status === 'AVAILABLE';
-  const detail = draftQty > 0 ? `Draft · ${draftQty}` : elapsed;
+  const detail = draftQty > 0 ? t('Draft · {count}', { count: draftQty }) : elapsed;
   const accessibilityLabel = [
-    `Table ${table.label}`,
+    t('Table {table}', { table: table.label }),
     plural(table.seats, 'seat'),
-    style.label,
+    t(style.label),
     elapsed,
-    waiterId && `handled by ${isMine ? 'you' : waiterName}`,
-    draftQty > 0 ? `unfinished draft with ${plural(draftQty, 'item')}` : undefined,
+    waiterId && (isMine ? t('handled by you') : t('handled by {name}', { name: waiterName })),
+    draftQty > 0 ? t('unfinished draft with {items}', { items: plural(draftQty, 'item') }) : undefined,
   ]
     .filter(Boolean)
     .join(', ');
@@ -86,10 +88,11 @@ export const TableCard = memo(function TableCard({
           weight="bold"
           color={style.text}
           align="center"
-          numberOfLines={1}
+          // Tamil statuses are longer and wrap between words.
+          numberOfLines={language === 'ta' ? 2 : 1}
           adjustsFontSizeToFit
           maxFontSizeMultiplier={1.1}>
-          {style.label}
+          {t(style.label)}
         </AppText>
         <AppText
           variant="micro"
@@ -131,7 +134,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   top: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   seats: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  bottom: { alignSelf: 'stretch', gap: 1 },
+  // Slightly wider than the rest of the card, so long Tamil words stay whole on small phones.
+  bottom: { alignSelf: 'stretch', gap: 1, marginHorizontal: -6 },
   waiter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   waiterName: { flexShrink: 1 },
 });

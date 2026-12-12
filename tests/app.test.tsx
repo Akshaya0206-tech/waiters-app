@@ -2,9 +2,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
+import { ta } from '@/i18n/ta';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { useOrderStore } from '@/stores/orderStore';
+import { usePreferencesStore } from '@/stores/preferencesStore';
 
 jest.setTimeout(60_000);
 
@@ -30,6 +32,7 @@ beforeEach(async () => {
   useAuthStore.setState({ session: null });
   useCartStore.setState({ drafts: {} });
   useOrderStore.setState({ orders: [], seeded: false });
+  usePreferencesStore.setState({ language: 'en' });
   await AsyncStorage.clear();
 });
 
@@ -124,4 +127,20 @@ it('shows who handles each table, and lets the waiter leave a bill and resume it
   await press(/Table T04, 6 seats, Billing/);
   await press('Take Payment');
   expect(await button('GPay')).toBeTruthy();
+});
+
+it('switches the whole app to Tamil on sign-in and back from the profile', async () => {
+  await launch();
+  await press('தமிழ்');
+  expect(await screen.findByText(ta['Welcome back!'])).toBeTruthy();
+  expect(screen.queryByText('Select your profile to start serving.')).toBeNull();
+
+  await press(/ரவி/);
+  await enterPin('2580');
+  expect(await button(new RegExp(`T05.*${ta['Available']}`))).toBeTruthy();
+
+  await fireEvent.press(screen.getAllByText(ta['Profile'])[0]!);
+  expect(await screen.findByText(ta['Large text'])).toBeTruthy();
+  await press('English');
+  expect(await screen.findByText('Large text')).toBeTruthy();
 });

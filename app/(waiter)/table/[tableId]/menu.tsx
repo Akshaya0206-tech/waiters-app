@@ -17,17 +17,18 @@ import { filterMenu, mealLabel, type MenuFilterId } from '@/features/menu/menuLo
 import { formatOrderNumber } from '@/features/orders/orderSelectors';
 import { useCartSummary } from '@/hooks/useCartSummary';
 import { useGoBack } from '@/hooks/useGoBack';
+import { localName, plural, useT } from '@/i18n';
 import { useCartStore } from '@/stores/cartStore';
 import { useMenuStore } from '@/stores/menuStore';
 import { useOrder } from '@/stores/orderStore';
 import { colors, sizes, spacing } from '@/theme/tokens';
-import type { MenuItem } from '@/types';
+import type { MenuCategory, MenuItem } from '@/types';
 import { haptics } from '@/utils/haptics';
-import { plural } from '@/utils/text';
 
-type Row = { type: 'heading'; id: string; title: string } | { type: 'dish'; id: string; dish: MenuItem };
+type Row = { type: 'heading'; id: string; category: MenuCategory } | { type: 'dish'; id: string; dish: MenuItem };
 
 export default function MenuScreen() {
+  const t = useT();
   const { tableId } = useLocalSearchParams<{ tableId: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -49,13 +50,13 @@ export default function MenuScreen() {
   const filters = useMemo((): { id: MenuFilterId; label: string }[] => {
     const served = new Set(menu.filter((dish) => dish.meals.includes(mealType)).map((dish) => dish.categoryId));
     return [
-      { id: 'all', label: 'All' },
-      { id: 'popular', label: 'Popular' },
+      { id: 'all', label: t('All') },
+      { id: 'popular', label: t('Popular') },
       ...categories
         .filter((category) => served.has(category.id))
-        .map((category) => ({ id: category.id, label: category.name })),
+        .map((category) => ({ id: category.id, label: localName(category) })),
     ];
-  }, [categories, mealType, menu]);
+  }, [categories, mealType, menu, t]);
 
   const rows = useMemo((): Row[] => {
     const dishes = filterMenu(menu, { mealType, filter, vegOnly, search });
@@ -64,7 +65,7 @@ export default function MenuScreen() {
     return categories.flatMap((category): Row[] => {
       const inCategory = dishes.filter((dish) => dish.categoryId === category.id);
       if (inCategory.length === 0) return [];
-      return [{ type: 'heading', id: category.id, title: category.name }, ...inCategory.map(toRow)];
+      return [{ type: 'heading', id: category.id, category }, ...inCategory.map(toRow)];
     });
   }, [categories, filter, mealType, menu, search, vegOnly]);
 
@@ -111,12 +112,12 @@ export default function MenuScreen() {
   if (!draft) {
     return (
       <ScreenContainer>
-        <AppHeader title={`Table ${tableId}`} onBack={goBack} />
+        <AppHeader title={t('Table {table}', { table: tableId })} onBack={goBack} />
         <EmptyState
           icon={Utensils}
-          title="No order in progress"
-          message="Choose a table to start taking an order."
-          action={{ label: 'Go to tables', onPress: () => router.dismissTo('/tables') }}
+          title={t('No order in progress')}
+          message={t('Choose a table to start taking an order.')}
+          action={{ label: t('Go to tables'), onPress: () => router.dismissTo('/tables') }}
         />
       </ScreenContainer>
     );
@@ -132,17 +133,20 @@ export default function MenuScreen() {
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <View style={styles.top}>
           <AppHeader
-            title={`Table ${tableId} · ${mealLabel(mealType)}`}
+            title={`${t('Table {table}', { table: tableId })} · ${mealLabel(mealType)}`}
             subtitle={
               order
-                ? `Adding to order ${formatOrderNumber(order.number)} · Round ${order.rounds.length + 1}`
+                ? t('Adding to order {number} · Round {round}', {
+                    number: formatOrderNumber(order.number),
+                    round: order.rounds.length + 1,
+                  })
                 : plural(draft.guestCount, 'guest')
             }
             onBack={goBack}
             right={
               <IconButton
                 icon={ShoppingBag}
-                label={`Cart, ${plural(quantity, 'item')}`}
+                label={t('Cart, {items}', { items: plural(quantity, 'item') })}
                 badge={quantity}
                 active
                 disabled={quantity === 0}
@@ -152,9 +156,9 @@ export default function MenuScreen() {
           />
           <View style={styles.search}>
             <View style={styles.fill}>
-              <SearchBar value={search} onChangeText={changeSearch} placeholder="Search dish or item code..." />
+              <SearchBar value={search} onChangeText={changeSearch} placeholder={t('Search dish or item code...')} />
             </View>
-            <Chip label="Veg Only" selected={vegOnly} multiple onPress={() => setVegOnly((value) => !value)} />
+            <Chip label={t('Veg Only')} selected={vegOnly} multiple onPress={() => setVegOnly((value) => !value)} />
           </View>
           <ChipRow options={filters} value={filter} onChange={setFilter} />
         </View>
@@ -171,7 +175,7 @@ export default function MenuScreen() {
             if (row.type === 'heading') {
               return (
                 <AppText variant="micro" weight="bold" color="textSecondary" style={styles.heading}>
-                  {row.title.toUpperCase()}
+                  {localName(row.category).toUpperCase()}
                 </AppText>
               );
             }
@@ -190,14 +194,19 @@ export default function MenuScreen() {
           ListEmptyComponent={
             <EmptyState
               icon={Search}
-              title="No dishes found"
+              title={t('No dishes found')}
               message={
-                otherMealMatches > 0
-                  ? `${plural(otherMealMatches, 'match', 'matches')} on the ${mealLabel(otherMeal).toLowerCase()} menu only.`
-                  : 'Try another name or item code, or clear the filters.'
+                otherMealMatches === 0
+                  ? t('Try another name or item code, or clear the filters.')
+                  : otherMealMatches === 1
+                    ? t('One match on the {meal} menu only.', { meal: mealLabel(otherMeal).toLowerCase() })
+                    : t('{count} matches on the {meal} menu only.', {
+                        count: otherMealMatches,
+                        meal: mealLabel(otherMeal).toLowerCase(),
+                      })
               }
               action={{
-                label: 'Show all dishes',
+                label: t('Show all dishes'),
                 onPress: () => {
                   setSearch('');
                   setFilter('all');

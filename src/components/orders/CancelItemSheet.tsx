@@ -5,8 +5,10 @@ import { BottomSheet, SheetBody, SheetFooter } from '@/components/common/BottomS
 import { PrimaryButton } from '@/components/common/Button';
 import { Chip } from '@/components/common/Chip';
 import { QuantityStepper } from '@/components/common/QuantityStepper';
+import { orderedDishName } from '@/features/menu/menuLogic';
 import { pendingQty } from '@/features/orders/orderLogic';
 import { CANCELLATION_REASONS } from '@/features/orders/orderSelectors';
+import { useT } from '@/i18n';
 import { spacing } from '@/theme/tokens';
 import type { CancellationReason, OrderLine } from '@/types';
 
@@ -25,14 +27,20 @@ interface CancelItemSheetProps {
 }
 
 export function CancelItemSheet({ line, visible, onClose, onContinue }: CancelItemSheetProps) {
+  const t = useT();
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Cancel Item" subtitle={line?.name}>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={t('Cancel Item')}
+      subtitle={line && orderedDishName(line)}>
       {line && <CancelItemForm key={line.id} line={line} onContinue={onContinue} />}
     </BottomSheet>
   );
 }
 
 function CancelItemForm({ line, onContinue }: { line: OrderLine; onContinue: CancelItemSheetProps['onContinue'] }) {
+  const t = useT();
   const max = pendingQty(line);
   const [quantity, setQuantity] = useState(max);
   const [reason, setReason] = useState<CancellationReason | null>(null);
@@ -42,14 +50,14 @@ function CancelItemForm({ line, onContinue }: { line: OrderLine; onContinue: Can
       <SheetBody>
         <View style={styles.row}>
           <View style={styles.fill}>
-            <AppText variant="label">Quantity to cancel</AppText>
+            <AppText variant="label">{t('Quantity to cancel')}</AppText>
             <AppText variant="caption" color="textSecondary">
-              {max} not served yet
+              {t('{count} not served yet', { count: max })}
             </AppText>
           </View>
           <QuantityStepper
             value={quantity}
-            label="quantity to cancel"
+            label={t('quantity to cancel')}
             canDecrement={quantity > 1}
             canIncrement={quantity < max}
             onDecrement={() => setQuantity((count) => Math.max(1, count - 1))}
@@ -57,17 +65,21 @@ function CancelItemForm({ line, onContinue }: { line: OrderLine; onContinue: Can
           />
         </View>
         <View style={styles.reasons}>
-          <AppText variant="label">Reason</AppText>
+          <AppText variant="label">{t('Reason')}</AppText>
           <View style={styles.chips}>
             {CANCELLATION_REASONS.map(({ id, label }) => (
-              <Chip key={id} label={label} selected={reason === id} onPress={() => setReason(id)} />
+              <Chip key={id} label={t(label)} selected={reason === id} onPress={() => setReason(id)} />
             ))}
           </View>
         </View>
       </SheetBody>
       <SheetFooter>
         <PrimaryButton
-          label={reason ? `Cancel ${quantity} × ${line.name}` : 'Select a reason'}
+          label={
+            reason
+              ? t('Cancel {count} × {dish}', { count: quantity, dish: orderedDishName(line) })
+              : t('Select a reason')
+          }
           tone="danger"
           disabled={!reason}
           onPress={() => reason && onContinue({ line, quantity, reason })}

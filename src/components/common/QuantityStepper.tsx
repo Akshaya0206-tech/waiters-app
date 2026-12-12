@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { useT } from '@/i18n';
 import { colors, motion, radius, sizes } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Minus, Plus } from './icons';
@@ -26,6 +27,7 @@ export function QuantityStepper({
   canIncrement = true,
   display,
 }: QuantityStepperProps) {
+  const t = useT();
   const scale = useSharedValue(1);
   const previous = useRef(value);
 
@@ -39,7 +41,7 @@ export function QuantityStepper({
 
   return (
     <View style={styles.container}>
-      <StepButton icon={Minus} label={`Decrease ${label}`} onPress={onDecrement} disabled={!canDecrement} />
+      <StepButton icon={Minus} label={t('Decrease {label}', { label })} onPress={onDecrement} disabled={!canDecrement} />
       <Animated.View style={[styles.value, animatedStyle]}>
         <AppText
           variant="cardTitle"
@@ -50,7 +52,7 @@ export function QuantityStepper({
           {display ?? value}
         </AppText>
       </Animated.View>
-      <StepButton icon={Plus} label={`Increase ${label}`} onPress={onIncrement} disabled={!canIncrement} />
+      <StepButton icon={Plus} label={t('Increase {label}', { label })} onPress={onIncrement} disabled={!canIncrement} />
     </View>
   );
 }

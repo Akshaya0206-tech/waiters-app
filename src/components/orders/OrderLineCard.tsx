@@ -8,7 +8,9 @@ import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { deliveryStatusStyles, StatusBadge } from '@/components/common/StatusBadge';
 import { VegIndicator } from '@/components/common/VegIndicator';
 import { describeInstructions } from '@/features/cart/cartLogic';
+import { orderedDishName } from '@/features/menu/menuLogic';
 import { activeQty, cancelledQty, deliveryStatus, lastDeliveredAt, pendingQty } from '@/features/orders/orderLogic';
+import { useT } from '@/i18n';
 import { colors, motion, radius, sizes, spacing } from '@/theme/tokens';
 import type { OrderLine } from '@/types';
 import { formatTime } from '@/utils/time';
@@ -31,6 +33,8 @@ export const OrderLineCard = memo(function OrderLineCard({
   onAdjust,
   onCancel,
 }: OrderLineCardProps) {
+  const t = useT();
+  const name = orderedDishName(line);
   const active = activeQty(line);
   const pending = pendingQty(line);
   const cancelled = cancelledQty(line);
@@ -40,8 +44,8 @@ export const OrderLineCard = memo(function OrderLineCard({
   const notes = describeInstructions(line.instructions);
   const badgeLabel =
     status === 'PARTIAL'
-      ? `${line.deliveredQty}/${active} Served — Partially Served`
-      : `${line.deliveredQty}/${active} ${deliveryStatusStyles[status].label}`;
+      ? t('{served}/{total} Served — Partially Served', { served: line.deliveredQty, total: active })
+      : `${line.deliveredQty}/${active} ${t(deliveryStatusStyles[status].label)}`;
 
   return (
     <View style={[styles.card, { borderLeftColor: served ? colors.success : colors.warning }]}>
@@ -50,7 +54,7 @@ export const OrderLineCard = memo(function OrderLineCard({
           <Pressable
             onPress={() => onToggleServed(line.id, !served)}
             accessibilityRole="checkbox"
-            accessibilityLabel={`${line.name}, all served`}
+            accessibilityLabel={t('{dish}, all served', { dish: name })}
             accessibilityState={{ checked: served ? true : status === 'PARTIAL' ? 'mixed' : false }}
             style={styles.checkTouch}>
             <View style={[styles.checkbox, served && styles.checked]}>
@@ -65,7 +69,7 @@ export const OrderLineCard = memo(function OrderLineCard({
         <View style={styles.info}>
           <View style={styles.titleRow}>
             <AppText variant="dish" style={styles.name}>
-              {`${line.name} ×\u00A0${active}`}
+              {`${name} ×\u00A0${active}`}
             </AppText>
             <MoneyText paise={line.unitPricePaise * active} />
           </View>
@@ -79,12 +83,13 @@ export const OrderLineCard = memo(function OrderLineCard({
             </AppText>
           ) : null}
           <AppText variant="caption" color="textSecondary">
-            Ordered {formatTime(orderedAt)}
-            {servedAt !== null && ` · ${served ? 'Served' : 'Last served'} ${formatTime(servedAt)}`}
+            {t('Ordered {time}', { time: formatTime(orderedAt) })}
+            {servedAt !== null &&
+              ` · ${t(served ? 'Served {time}' : 'Last served {time}', { time: formatTime(servedAt) })}`}
           </AppText>
           {cancelled > 0 && (
             <AppText variant="caption" color="error">
-              Ordered {line.orderedQty}, {cancelled} cancelled
+              {t('Ordered {ordered}, {cancelled} cancelled', { ordered: line.orderedQty, cancelled })}
             </AppText>
           )}
         </View>
@@ -95,10 +100,10 @@ export const OrderLineCard = memo(function OrderLineCard({
             <Pressable
               onPress={() => onCancel(line.id)}
               accessibilityRole="button"
-              accessibilityLabel={`Cancel ${line.name}`}
+              accessibilityLabel={t('Cancel {dish}', { dish: name })}
               style={({ pressed }) => [styles.cancel, pressed && styles.cancelPressed]}>
               <AppText variant="label" color="error">
-                Cancel item
+                {t('Cancel item')}
               </AppText>
             </Pressable>
           ) : (
@@ -107,7 +112,7 @@ export const OrderLineCard = memo(function OrderLineCard({
           <QuantityStepper
             value={line.deliveredQty}
             display={`${line.deliveredQty}/${active}`}
-            label={`served ${line.name}`}
+            label={t('served {dish}', { dish: name })}
             canDecrement={line.deliveredQty > 0}
             canIncrement={pending > 0}
             onDecrement={() => onAdjust(line.id, -1)}

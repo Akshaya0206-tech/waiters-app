@@ -4,9 +4,9 @@ import { BottomBar } from '@/components/common/BottomBar';
 import { PrimaryButton } from '@/components/common/Button';
 import { ArrowRight } from '@/components/common/icons';
 import { MoneyText } from '@/components/common/MoneyText';
+import { plural, useT } from '@/i18n';
 import { spacing } from '@/theme/tokens';
 import type { Paise } from '@/types';
-import { plural } from '@/utils/text';
 
 interface CartSummaryBarProps {
   quantity: number;
@@ -15,17 +15,18 @@ interface CartSummaryBarProps {
 }
 
 export function CartSummaryBar({ quantity, totalPaise, onReview }: CartSummaryBarProps) {
+  const t = useT();
   return (
     <BottomBar>
       <View style={styles.row}>
         <View style={styles.summary} accessibilityLiveRegion="polite">
           <MoneyText paise={totalPaise} variant="amount" />
           <AppText variant="caption" color="textSecondary">
-            {quantity === 0 ? 'No items yet' : `${plural(quantity, 'item')} · Estimated`}
+            {quantity === 0 ? t('No items yet') : t('{items} · Estimated', { items: plural(quantity, 'item') })}
           </AppText>
         </View>
         <PrimaryButton
-          label="Review Order"
+          label={t('Review Order')}
           icon={ArrowRight}
           iconPosition="right"
           disabled={quantity === 0}

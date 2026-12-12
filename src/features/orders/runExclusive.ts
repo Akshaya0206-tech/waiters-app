@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { Result } from '@/types';
 import { createTaskQueue } from '@/utils/taskQueue';
 import { OrderRuleError } from './orderLogic';
@@ -14,6 +15,6 @@ export async function runExclusive<T>(task: () => Promise<T>): Promise<Result<T>
   } catch (error) {
     if (error instanceof OrderRuleError) return { ok: false, error: error.message };
     console.error(error);
-    return { ok: false, error: 'Something went wrong. Please try again.' };
+    return { ok: false, error: t('Something went wrong. Please try again.') };
   }
 }

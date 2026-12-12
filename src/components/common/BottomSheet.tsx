@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '@/i18n';
 import { colors, motion, radius, sizes, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
@@ -29,6 +30,7 @@ interface BottomSheetProps {
  * header, or the Android back button.
  */
 export function BottomSheet({ visible, onClose, title, subtitle, children }: BottomSheetProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
@@ -69,7 +71,7 @@ export function BottomSheet({ visible, onClose, title, subtitle, children }: Bot
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
-        <Pressable style={styles.fill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+        <Pressable style={styles.fill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} />
       </Animated.View>
       <KeyboardAvoidingView behavior="padding" style={styles.anchor} pointerEvents="box-none">
         <Animated.View
@@ -92,7 +94,7 @@ export function BottomSheet({ visible, onClose, title, subtitle, children }: Bot
                   </AppText>
                 ) : null}
               </View>
-              <IconButton icon={X} label="Close sheet" onPress={onClose} />
+              <IconButton icon={X} label={t('Close sheet')} onPress={onClose} />
             </View>
           </View>
           {children}

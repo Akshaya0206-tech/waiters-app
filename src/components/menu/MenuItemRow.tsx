@@ -6,6 +6,7 @@ import { NotebookPen, Plus } from '@/components/common/icons';
 import { MoneyText } from '@/components/common/MoneyText';
 import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { VegIndicator } from '@/components/common/VegIndicator';
+import { localName, useT } from '@/i18n';
 import { colors, radius, sizes, spacing } from '@/theme/tokens';
 import type { MenuItem } from '@/types';
 
@@ -27,12 +28,14 @@ export const MenuItemRow = memo(function MenuItemRow({
   onRemove,
   onEditNotes,
 }: MenuItemRowProps) {
+  const t = useT();
+  const name = localName(dish);
   const soldOut = !dish.isAvailable;
   return (
     <View style={[styles.row, quantity > 0 && styles.rowSelected]}>
       <View style={[styles.info, soldOut && styles.muted]}>
         <AppText variant="dish" numberOfLines={3}>
-          {dish.name}
+          {name}
         </AppText>
         <View style={styles.meta}>
           <VegIndicator isVeg={dish.isVeg} />
@@ -49,23 +52,23 @@ export const MenuItemRow = memo(function MenuItemRow({
       </View>
 
       {soldOut ? (
-        <View style={styles.soldOut} accessible accessibilityLabel={`${dish.name} is sold out`}>
+        <View style={styles.soldOut} accessible accessibilityLabel={t('{dish} is sold out', { dish: name })}>
           <AppText variant="label" color="disabledText">
-            Sold out
+            {t('Sold out')}
           </AppText>
         </View>
       ) : (
         <View style={styles.actions}>
           <IconButton
             icon={NotebookPen}
-            label={`Special instructions for ${dish.name}`}
+            label={t('Special instructions for {dish}', { dish: name })}
             onPress={() => onEditNotes(dish)}
             active={notes.length > 0}
           />
           {quantity > 0 ? (
             <QuantityStepper
               value={quantity}
-              label={dish.name}
+              label={name}
               onDecrement={() => onRemove(dish)}
               onIncrement={() => onAdd(dish)}
             />
@@ -73,10 +76,10 @@ export const MenuItemRow = memo(function MenuItemRow({
             <Pressable
               onPress={() => onAdd(dish)}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${dish.name}`}
+              accessibilityLabel={t('Add {dish}', { dish: name })}
               style={({ pressed }) => [styles.add, pressed && styles.addPressed]}>
               <AppText variant="label" weight="bold" color="primary" maxFontSizeMultiplier={1.1}>
-                ADD
+                {t('ADD')}
               </AppText>
               <Plus size={16} color={colors.primary} strokeWidth={2.75} />
             </Pressable>

@@ -7,12 +7,12 @@ import { Check, Moon, Sun } from '@/components/common/icons';
 import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { cartQuantity, splitItemsByMeal } from '@/features/cart/cartLogic';
 import { mealLabel, suggestMeal } from '@/features/menu/menuLogic';
+import { plural, useT, type PlainKey } from '@/i18n';
 import { useCartStore, useDraft } from '@/stores/cartStore';
 import { useMenuStore } from '@/stores/menuStore';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { MealType, RestaurantTable } from '@/types';
 import { haptics } from '@/utils/haptics';
-import { plural } from '@/utils/text';
 
 interface NewOrderSheetProps {
   table: RestaurantTable | undefined;
@@ -22,24 +22,28 @@ interface NewOrderSheetProps {
 }
 
 export function NewOrderSheet({ table, visible, onClose, onStart }: NewOrderSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Start New Order"
-      subtitle={table ? `Table ${table.label} · ${plural(table.seats, 'seat')} · Dine-in` : undefined}>
+      title={t('Start New Order')}
+      subtitle={
+        table && t('Table {table} · {seats} · Dine-in', { table: table.label, seats: plural(table.seats, 'seat') })
+      }>
       {/* Remounted per table so every table starts from its own defaults. */}
       {table && <NewOrderForm key={table.id} table={table} onStart={onStart} />}
     </BottomSheet>
   );
 }
 
-const meals: { id: MealType; subtitle: string; icon: typeof Sun }[] = [
+const meals: { id: MealType; subtitle: PlainKey; icon: typeof Sun }[] = [
   { id: 'LUNCH', subtitle: 'Lunch Menu', icon: Sun },
   { id: 'DINNER', subtitle: 'Dinner Menu', icon: Moon },
 ];
 
 function NewOrderForm({ table, onStart }: { table: RestaurantTable; onStart: NewOrderSheetProps['onStart'] }) {
+  const t = useT();
   const draft = useDraft(table.id);
   const removeDraft = useCartStore((state) => state.removeDraft);
   const menu = useMenuStore((state) => state.items);
@@ -56,28 +60,31 @@ function NewOrderForm({ table, onStart }: { table: RestaurantTable; onStart: New
           <View style={styles.draft}>
             <View style={styles.draftText}>
               <AppText variant="label" color="warning">
-                Unfinished draft · {plural(draftQty, 'item')}
+                {t('Unfinished draft · {items}', { items: plural(draftQty, 'item') })}
               </AppText>
               <AppText variant="caption" color="textSecondary">
                 {removedQty > 0
-                  ? `${plural(removedQty, 'item')} not on the ${mealLabel(mealType).toLowerCase()} menu will be removed.`
-                  : 'Continue to pick up where you left off.'}
+                  ? t('{items} not on the {meal} menu will be removed.', {
+                      items: plural(removedQty, 'item'),
+                      meal: mealLabel(mealType).toLowerCase(),
+                    })
+                  : t('Continue to pick up where you left off.')}
               </AppText>
             </View>
-            <SecondaryButton label="Discard" tone="danger" size="compact" onPress={() => removeDraft(table.id)} />
+            <SecondaryButton label={t('Discard')} tone="danger" size="compact" onPress={() => removeDraft(table.id)} />
           </View>
         )}
 
         <View style={styles.guests}>
           <View style={styles.guestText}>
-            <AppText variant="cardTitle">Number of guests</AppText>
+            <AppText variant="cardTitle">{t('Number of guests')}</AppText>
             <AppText variant="caption" color="textSecondary">
-              Up to {table.seats}
+              {t('Up to {count}', { count: table.seats })}
             </AppText>
           </View>
           <QuantityStepper
             value={guests}
-            label="guests"
+            label={t('guests')}
             canDecrement={guests > 1}
             canIncrement={guests < table.seats}
             onDecrement={() => {
@@ -92,7 +99,7 @@ function NewOrderForm({ table, onStart }: { table: RestaurantTable; onStart: New
         </View>
 
         <View style={styles.section}>
-          <AppText variant="cardTitle">Meal</AppText>
+          <AppText variant="cardTitle">{t('Meal')}</AppText>
           <View style={styles.meals} accessibilityRole="radiogroup">
             {meals.map(({ id, subtitle, icon: Icon }) => {
               const selected = id === mealType;
@@ -116,7 +123,7 @@ function NewOrderForm({ table, onStart }: { table: RestaurantTable; onStart: New
                   <View>
                     <AppText variant="cardTitle">{mealLabel(id)}</AppText>
                     <AppText variant="caption" color="textSecondary">
-                      {subtitle}
+                      {t(subtitle)}
                     </AppText>
                   </View>
                 </Pressable>
@@ -127,7 +134,7 @@ function NewOrderForm({ table, onStart }: { table: RestaurantTable; onStart: New
       </SheetBody>
       <SheetFooter>
         <PrimaryButton
-          label={`View ${mealLabel(mealType)} Menu`}
+          label={t('View {meal} Menu', { meal: mealLabel(mealType) })}
           onPress={() => onStart({ tableId: table.id, mealType, guestCount: guests })}
         />
       </SheetFooter>

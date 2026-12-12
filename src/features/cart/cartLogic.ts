@@ -1,4 +1,6 @@
+import { localName, t, type PlainKey } from '@/i18n';
 import type { CartItem, DishInstructions, DraftCart, MealType, MenuItem, Paise } from '@/types';
+import { mealLabel } from '@/features/menu/menuLogic';
 import { createId } from '@/utils/id';
 
 export const QUICK_INSTRUCTIONS = [
@@ -10,7 +12,13 @@ export const QUICK_INSTRUCTIONS = [
   'No ice',
   'Serve hot',
   'Serve separately',
-] as const;
+] as const satisfies PlainKey[];
+
+/** Quick instructions are saved in English, so orders read correctly in either language. */
+function quickLabel(saved: string): string {
+  const known = QUICK_INSTRUCTIONS.find((label) => label === saved);
+  return known ? t(known) : saved;
+}
 
 export const NO_INSTRUCTIONS: DishInstructions = { quick: [], custom: '' };
 export const MAX_LINE_QUANTITY = 99;
@@ -29,7 +37,7 @@ export function hasInstructions(value: DishInstructions): boolean {
 }
 
 export function describeInstructions(value: DishInstructions): string {
-  return [...value.quick, value.custom.trim()].filter(Boolean).join(', ');
+  return [...value.quick.map(quickLabel), value.custom.trim()].filter(Boolean).join(', ');
 }
 
 /** Combines lines that are the same dish with the same instructions. */
@@ -136,12 +144,15 @@ export function splitItemsByMeal(items: CartItem[], menu: MenuItem[], mealType: 
 /** Returns a message describing why the cart cannot be submitted, or null. */
 export function validateCart(draft: DraftCart, menu: MenuItem[]): string | null {
   const lines = resolveCart(draft.items, menu);
-  if (lines.length === 0) return 'Add at least one dish before placing the order.';
+  if (lines.length === 0) return t('Add at least one dish before placing the order.');
   const unavailable = lines.find((line) => !line.dish.isAvailable);
-  if (unavailable) return `${unavailable.dish.name} is sold out. Remove it to continue.`;
+  if (unavailable) return t('{dish} is sold out. Remove it to continue.', { dish: localName(unavailable.dish) });
   const wrongMeal = lines.find((line) => !line.dish.meals.includes(draft.mealType));
   if (wrongMeal) {
-    return `${wrongMeal.dish.name} is not on the ${draft.mealType === 'LUNCH' ? 'lunch' : 'dinner'} menu.`;
+    return t('{dish} is not on the {meal} menu.', {
+      dish: localName(wrongMeal.dish),
+      meal: mealLabel(draft.mealType).toLowerCase(),
+    });
   }
   return null;
 }

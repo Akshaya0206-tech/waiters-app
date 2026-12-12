@@ -9,11 +9,12 @@ import { EmptyState } from '@/components/common/States';
 import { OrderCard } from '@/components/orders/OrderCard';
 import { selectActiveOrders, type ActiveFilter } from '@/features/orders/orderSelectors';
 import { useNow } from '@/hooks/useNow';
+import { useT, type PlainKey } from '@/i18n';
 import { useCurrentWaiter } from '@/stores/authStore';
 import { useOrderStore } from '@/stores/orderStore';
 import { spacing } from '@/theme/tokens';
 
-const filters: { id: ActiveFilter; label: string }[] = [
+const filters: { id: ActiveFilter; label: PlainKey }[] = [
   { id: 'ALL', label: 'All Active' },
   { id: 'PENDING', label: 'Pending' },
   { id: 'SERVING', label: 'Serving' },
@@ -22,6 +23,7 @@ const filters: { id: ActiveFilter; label: string }[] = [
 ];
 
 export default function OrdersScreen() {
+  const t = useT();
   const router = useRouter();
   const now = useNow();
   const waiterId = useCurrentWaiter()?.id ?? '';
@@ -35,8 +37,12 @@ export default function OrdersScreen() {
 
   return (
     <ScreenContainer>
-      <AppHeader title="My Orders" subtitle="Manage all your table orders in one place." />
-      <ChipRow options={filters} value={filter} onChange={setFilter} />
+      <AppHeader title={t('My Orders')} subtitle={t('Manage all your table orders in one place.')} />
+      <ChipRow
+        options={filters.map(({ id, label }) => ({ id, label: t(label) }))}
+        value={filter}
+        onChange={setFilter}
+      />
       <FlatList
         data={visible}
         keyExtractor={(order) => order.id}
@@ -46,16 +52,16 @@ export default function OrdersScreen() {
         ListEmptyComponent={
           <EmptyState
             icon={ClipboardList}
-            title={filter === 'ALL' ? 'No active orders' : 'Nothing here right now'}
+            title={t(filter === 'ALL' ? 'No active orders' : 'Nothing here right now')}
             message={
               filter === 'ALL'
-                ? 'Orders you take will appear here. Choose a table to begin.'
-                : 'None of your orders have this status.'
+                ? t('Orders you take will appear here. Choose a table to begin.')
+                : t('None of your orders have this status.')
             }
             action={
               filter === 'ALL'
-                ? { label: 'Go to tables', onPress: () => router.navigate('/tables') }
-                : { label: 'Show all active', onPress: () => setFilter('ALL') }
+                ? { label: t('Go to tables'), onPress: () => router.navigate('/tables') }
+                : { label: t('Show all active'), onPress: () => setFilter('ALL') }
             }
           />
         }

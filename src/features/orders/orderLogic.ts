@@ -2,6 +2,8 @@
  * Pure order rules. Every transition returns a new order or throws an
  * `OrderRuleError` whose message is safe to show to the waiter.
  */
+import { orderedDishName } from '@/features/menu/menuLogic';
+import { plural, t } from '@/i18n';
 import type {
   CancellationReason,
   DeliveryStatus,
@@ -14,7 +16,6 @@ import type {
   PaymentMethod,
 } from '@/types';
 import { createId } from '@/utils/id';
-import { plural } from '@/utils/text';
 
 export class OrderRuleError extends Error {
   override name = 'OrderRuleError';
@@ -103,6 +104,7 @@ export function summarizeOrder(order: Order): OrderSummary {
 
 export interface BillItem {
   key: string;
+  menuItemId: string;
   name: string;
   quantity: number;
   amountPaise: Paise;
@@ -115,7 +117,7 @@ export function billItems(order: Order): BillItem[] {
     const quantity = activeQty(line);
     if (quantity === 0) continue;
     const key = `${line.menuItemId}@${line.unitPricePaise}`;
-    const item = items.get(key) ?? { key, name: line.name, quantity: 0, amountPaise: 0 };
+    const item = items.get(key) ?? { key, menuItemId: line.menuItemId, name: line.name, quantity: 0, amountPaise: 0 };
     item.quantity += quantity;
     item.amountPaise += quantity * line.unitPricePaise;
     items.set(key, item);
@@ -137,35 +139,35 @@ export interface BillingEligibility {
 }
 
 export function billingEligibility(order: Order, unsubmittedQty: number): BillingEligibility {
-  if (order.status === 'BILLING') return { eligible: false, message: 'Billing has already started.' };
-  if (!isEditableOrder(order)) return { eligible: false, message: 'This order is closed.' };
+  if (order.status === 'BILLING') return { eligible: false, message: t('Billing has already started.') };
+  if (!isEditableOrder(order)) return { eligible: false, message: t('This order is closed.') };
   const { activeQty: active, pendingQty: pending } = summarizeOrder(order);
-  if (active === 0) return { eligible: false, message: 'This order has no active dishes.' };
+  if (active === 0) return { eligible: false, message: t('This order has no active dishes.') };
   if (pending > 0) {
-    return { eligible: false, message: `${plural(pending, 'item')} remaining before billing.` };
+    return { eligible: false, message: t('{items} remaining before billing.', { items: plural(pending, 'item') }) };
   }
   if (unsubmittedQty > 0) {
     return {
       eligible: false,
-      message: `Place or discard ${plural(unsubmittedQty, 'unsent item')} before billing.`,
+      message: t('Place or discard {items} before billing.', { items: plural(unsubmittedQty, 'unsent item') }),
     };
   }
-  return { eligible: true, message: 'All dishes have been served.' };
+  return { eligible: true, message: t('All dishes have been served.') };
 }
 
 // --- Transitions ------------------------------------------------------------
 
 function assertEditable(order: Order) {
   if (order.status === 'BILLING') {
-    throw new OrderRuleError('Billing has started. This order can no longer be changed.');
+    throw new OrderRuleError(t('Billing has started. This order can no longer be changed.'));
   }
-  if (!isEditableOrder(order)) throw new OrderRuleError('This order is closed and cannot be changed.');
+  if (!isEditableOrder(order)) throw new OrderRuleError(t('This order is closed and cannot be changed.'));
 }
 
 function createRound(input: RoundInput, number: number, now: number): OrderRound {
   const invalid = input.lines.some((line) => !Number.isInteger(line.quantity) || line.quantity < 1);
   if (input.lines.length === 0 || invalid) {
-    throw new OrderRuleError('Add at least one dish before placing the order.');
+    throw new OrderRuleError(t('Add at least one dish before placing the order.'));
   }
   return {
     id: createId('round'),
@@ -206,7 +208,7 @@ export function createOrder(input: NewOrderInput, now: number): Order {
 export function addRound(order: Order, input: RoundInput, now: number): Order {
   assertEditable(order);
   if (order.rounds.some((round) => round.draftId === input.draftId)) {
-    throw new OrderRuleError('These items have already been added.');
+    throw new OrderRuleError(t('These items have already been added.'));
   }
   return {
     ...order,
@@ -218,7 +220,7 @@ export function addRound(order: Order, input: RoundInput, now: number): Order {
 
 function updateLine(order: Order, lineId: string, change: (line: OrderLine) => OrderLine): Order {
   if (!orderLines(order).some((line) => line.id === lineId)) {
-    throw new OrderRuleError('This dish is no longer part of the order.');
+    throw new OrderRuleError(t('This dish is no longer part of the order.'));
   }
   return {
     ...order,
@@ -239,10 +241,12 @@ export function setDeliveredQty(order: Order, input: DeliveryInput, now: number)
   assertEditable(order);
   const next = updateLine(order, input.lineId, (line) => {
     if (!Number.isInteger(input.deliveredQty) || input.deliveredQty < 0) {
-      throw new OrderRuleError('Served quantity cannot be negative.');
+      throw new OrderRuleError(t('Served quantity cannot be negative.'));
     }
     if (input.deliveredQty > activeQty(line)) {
-      throw new OrderRuleError(`Only ${activeQty(line)} × ${line.name} can be served.`);
+      throw new OrderRuleError(
+        t('Only {count} × {dish} can be served.', { count: activeQty(line), dish: orderedDishName(line) }),
+      );
     }
     const delta = input.deliveredQty - line.deliveredQty;
     if (delta === 0) return line;
@@ -270,10 +274,10 @@ export function cancelLineQty(order: Order, input: CancellationInput, now: numbe
   assertEditable(order);
   const next = updateLine(order, input.lineId, (line) => {
     if (!Number.isInteger(input.quantity) || input.quantity < 1) {
-      throw new OrderRuleError('Choose at least one item to cancel.');
+      throw new OrderRuleError(t('Choose at least one item to cancel.'));
     }
     if (input.quantity > pendingQty(line)) {
-      throw new OrderRuleError('Dishes that were already served cannot be cancelled.');
+      throw new OrderRuleError(t('Dishes that were already served cannot be cancelled.'));
     }
     const { quantity, reason, waiterId } = input;
     return {
@@ -285,21 +289,21 @@ export function cancelLineQty(order: Order, input: CancellationInput, now: numbe
 }
 
 export function markReadyToBill(order: Order, unsubmittedQty: number, now: number): Order {
-  if (order.status === 'READY') throw new OrderRuleError('This order is already marked Ready to Bill.');
+  if (order.status === 'READY') throw new OrderRuleError(t('This order is already marked Ready to Bill.'));
   const eligibility = billingEligibility(order, unsubmittedQty);
   if (!eligibility.eligible) throw new OrderRuleError(eligibility.message);
   return { ...order, status: 'READY', readyAt: now };
 }
 
 export function startBilling(order: Order, unsubmittedQty: number, now: number): Order {
-  if (order.status !== 'READY') throw new OrderRuleError('Mark the order Ready to Bill first.');
+  if (order.status !== 'READY') throw new OrderRuleError(t('Mark the order Ready to Bill first.'));
   const eligibility = billingEligibility(order, unsubmittedQty);
   if (!eligibility.eligible) throw new OrderRuleError(eligibility.message);
   return { ...order, status: 'BILLING', billingStartedAt: now };
 }
 
 export function completeBilling(order: Order, paymentMethod: PaymentMethod, now: number): Order {
-  if (order.status !== 'BILLING') throw new OrderRuleError('Billing has not started for this order.');
+  if (order.status !== 'BILLING') throw new OrderRuleError(t('Billing has not started for this order.'));
   return {
     ...order,
     status: 'BILLED',
@@ -318,13 +322,13 @@ export const holdsTable = (order: Order) => isActiveOrder(order) || awaitsTableR
 
 /** Repeating either step changes nothing, so a double tap is harmless. */
 export function startCleaning(order: Order, now: number): Order {
-  if (order.status !== 'BILLED') throw new OrderRuleError('Complete the bill before cleaning the table.');
+  if (order.status !== 'BILLED') throw new OrderRuleError(t('Complete the bill before cleaning the table.'));
   if (!awaitsTableRelease(order) || order.cleaningStartedAt) return order;
   return { ...order, cleaningStartedAt: now };
 }
 
 export function releaseTable(order: Order, now: number): Order {
   if (!awaitsTableRelease(order)) return order;
-  if (!order.cleaningStartedAt) throw new OrderRuleError('Clean the table before making it available.');
+  if (!order.cleaningStartedAt) throw new OrderRuleError(t('Clean the table before making it available.'));
   return { ...order, tableReleasedAt: now };
 }

@@ -3,21 +3,26 @@ import { AppText } from '@/components/common/AppText';
 import { Card } from '@/components/common/Card';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import type { OrderSummary } from '@/features/orders/orderLogic';
+import { useT } from '@/i18n';
 import { spacing } from '@/theme/tokens';
 
 export function DeliveryProgressCard({ summary }: { summary: OrderSummary }) {
+  const t = useT();
   return (
     <Card tone="navy" style={styles.card}>
       <View style={styles.row}>
         <View
           style={styles.count}
           accessible
-          accessibilityLabel={`${summary.servedQty} of ${summary.activeQty} items served`}>
+          accessibilityLabel={t('{served} of {total} items served', {
+            served: summary.servedQty,
+            total: summary.activeQty,
+          })}>
           <AppText variant="amount" color="textOnPrimary">
             {summary.servedQty} / {summary.activeQty}
           </AppText>
           <AppText variant="caption" color="textOnPrimaryMuted">
-            items served
+            {t('items served')}
           </AppText>
         </View>
         <AppText variant="section" color="textOnPrimary">

@@ -4,6 +4,7 @@ export {
   fontFamily,
   LARGE_TEXT_SCALE,
   MAX_SYSTEM_FONT_SCALE,
+  textMetrics,
   textVariants,
   type FontWeight,
   type TextVariantName,

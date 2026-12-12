@@ -12,8 +12,13 @@ export const usePreferencesStore = create<PreferencesState>()(
     (set) => ({
       haptics: true,
       largeText: false,
+      language: 'en',
       setPreference: (key, value) => set({ [key]: value } as Pick<Preferences, typeof key>),
     }),
-    persistConfig('preferences', ({ haptics, largeText }: PreferencesState): Preferences => ({ haptics, largeText })),
+    persistConfig('preferences', ({ haptics, largeText, language }: PreferencesState): Preferences => ({
+      haptics,
+      largeText,
+      language,
+    })),
   ),
 );

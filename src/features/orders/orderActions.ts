@@ -1,5 +1,6 @@
 /** Order use cases: read the latest state, call the service, save the result. */
 import { cartQuantity, resolveCart, splitItemsByMeal, validateCart } from '@/features/cart/cartLogic';
+import { t } from '@/i18n';
 import { services } from '@/services';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
@@ -14,13 +15,13 @@ import { runExclusive } from './runExclusive';
 
 export function requireWaiterId(): string {
   const session = useAuthStore.getState().session;
-  if (!session) throw new OrderRuleError('Sign in again to continue.');
+  if (!session) throw new OrderRuleError(t('Sign in again to continue.'));
   return session.waiterId;
 }
 
 export function requireOrder(orderId: string): Order {
   const order = useOrderStore.getState().orders.find((candidate) => candidate.id === orderId);
-  if (!order) throw new OrderRuleError('This order could not be found.');
+  if (!order) throw new OrderRuleError(t('This order could not be found.'));
   return order;
 }
 
@@ -33,8 +34,8 @@ function tableBlockedReason(orders: Order[], tableId: string): string | undefine
   const order = findOrderHoldingTable(orders, tableId);
   if (!order) return undefined;
   return isActiveOrder(order)
-    ? `${tableId} already has an active order.`
-    : `${tableId} must be cleaned and marked available first.`;
+    ? t('{table} already has an active order.', { table: tableId })
+    : t('{table} must be cleaned and marked available first.', { table: tableId });
 }
 
 // --- Drafts -----------------------------------------------------------------
@@ -46,7 +47,7 @@ function tableBlockedReason(orders: Order[], tableId: string): string | undefine
 export function startDraft(input: { tableId: string; mealType: MealType; guestCount: number }): Result {
   const { tableId, mealType } = input;
   const table = useTableStore.getState().tables.find((candidate) => candidate.id === tableId);
-  if (!table) return { ok: false, error: 'This table could not be found.' };
+  if (!table) return { ok: false, error: t('This table could not be found.') };
   const blocked = tableBlockedReason(useOrderStore.getState().orders, tableId);
   if (blocked) return { ok: false, error: blocked };
   const existing = useCartStore.getState().drafts[tableId];
@@ -68,7 +69,7 @@ export function startDraft(input: { tableId: string; mealType: MealType; guestCo
 export function startAdditionalDraft(orderId: string): Result {
   const order = useOrderStore.getState().orders.find((candidate) => candidate.id === orderId);
   if (!order || !isEditableOrder(order)) {
-    return { ok: false, error: 'Dishes can no longer be added to this order.' };
+    return { ok: false, error: t('Dishes can no longer be added to this order.') };
   }
   if (useCartStore.getState().drafts[order.tableId]?.orderId !== order.id) {
     useCartStore.getState().saveDraft({
@@ -89,7 +90,7 @@ export function startAdditionalDraft(orderId: string): Result {
 export function submitDraft(tableId: string): Promise<Result<{ order: Order; roundNumber: number }>> {
   return runExclusive(async () => {
     const draft = useCartStore.getState().drafts[tableId];
-    if (!draft) throw new OrderRuleError('This order has already been placed.');
+    if (!draft) throw new OrderRuleError(t('This order has already been placed.'));
     const menu = useMenuStore.getState().items;
     const problem = validateCart(draft, menu);
     if (problem) throw new OrderRuleError(problem);
@@ -139,7 +140,7 @@ function changeDelivery(orderId: string, lineId: string, target: (line: OrderLin
   return runExclusive(async () => {
     const order = requireOrder(orderId);
     const line = orderLines(order).find((candidate) => candidate.id === lineId);
-    if (!line) throw new OrderRuleError('This dish is no longer part of the order.');
+    if (!line) throw new OrderRuleError(t('This dish is no longer part of the order.'));
     const updated = await services.orders.updateDelivery(order, {
       lineId,
       deliveredQty: target(line),

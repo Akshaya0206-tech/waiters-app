@@ -18,24 +18,26 @@ import {
   Vibrate,
   type LucideIcon,
 } from '@/components/common/icons';
+import { LanguageSwitch } from '@/components/common/LanguageSwitch';
 import { ScreenContainer } from '@/components/common/ScreenContainer';
 import { resetDemoData } from '@/features/app/appData';
 import { logout } from '@/features/auth/authActions';
 import { cartQuantity } from '@/features/cart/cartLogic';
 import { selectWaiterStats } from '@/features/orders/orderSelectors';
 import { useNow } from '@/hooks/useNow';
+import { localName, plural, useT } from '@/i18n';
 import { useAuthStore, useCurrentWaiter } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { useOrderStore } from '@/stores/orderStore';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { showToast } from '@/stores/toastStore';
 import { colors, sizes, spacing } from '@/theme/tokens';
-import { plural } from '@/utils/text';
 import { formatTime } from '@/utils/time';
 
 const version = Constants.expoConfig?.version ?? '1.0.0';
 
 export default function ProfileScreen() {
+  const t = useT();
   const now = useNow(60_000);
   const waiter = useCurrentWaiter();
   const session = useAuthStore((state) => state.session);
@@ -55,96 +57,118 @@ export default function ProfileScreen() {
   const reset = async () => {
     setDialog(null);
     const result = await resetDemoData();
-    showToast(result.ok ? 'Demo data restored.' : result.error, result.ok ? 'success' : 'error');
+    showToast(result.ok ? t('Demo data restored.') : result.error, result.ok ? 'success' : 'error');
   };
 
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <AppHeader title="Profile" right={<DemoPill />} />
+        <AppHeader title={t('Profile')} right={<DemoPill />} />
         <View style={styles.content}>
           <Card style={styles.identity}>
-            <Avatar name={waiter.name} size={64} />
+            <Avatar name={localName(waiter)} size={64} />
             <View style={styles.fill}>
-              <AppText variant="section">{waiter.name}</AppText>
+              <AppText variant="section">{localName(waiter)}</AppText>
               <AppText color="textSecondary">
-                {waiter.role} · {waiter.staffId}
+                {t(waiter.role)} · {waiter.staffId}
               </AppText>
               {session && (
                 <AppText variant="caption" color="textSecondary">
-                  Demo session since {formatTime(session.startedAt)}
+                  {t('Demo session since {time}', { time: formatTime(session.startedAt) })}
                 </AppText>
               )}
             </View>
           </Card>
 
           <View style={styles.stats}>
-            <Stat value={handledToday} label="Orders handled today" />
-            <Stat value={completedToday} label="Completed today" />
+            <Stat value={handledToday} label={t('Orders handled today')} />
+            <Stat value={completedToday} label={t('Completed today')} />
           </View>
 
-          <Section title="Preferences">
+          <View style={styles.section}>
+            <AppText variant="label" color="textSecondary" accessibilityRole="header">
+              {t('Language')}
+            </AppText>
+            <LanguageSwitch />
+          </View>
+
+          <Section title={t('Preferences')}>
             <ToggleRow
               icon={Vibrate}
-              label="Haptic feedback"
+              label={t('Haptic feedback')}
               value={hapticsOn}
               onChange={(value) => setPreference('haptics', value)}
             />
             <ToggleRow
               icon={Type}
-              label="Large text"
+              label={t('Large text')}
               value={largeText}
               onChange={(value) => setPreference('largeText', value)}
               last
             />
           </Section>
 
-          <Section title="Application">
-            <ActionRow icon={Info} label="About application" detail={`v${version}`} onPress={() => setAboutOpen(true)} />
-            <ActionRow icon={RotateCcw} label="Reset Demo Data" onPress={() => setDialog('reset')} />
-            <ActionRow icon={LogOut} label="Logout" danger last onPress={() => setDialog('logout')} />
+          <Section title={t('Application')}>
+            <ActionRow
+              icon={Info}
+              label={t('About application')}
+              detail={`v${version}`}
+              onPress={() => setAboutOpen(true)}
+            />
+            <ActionRow icon={RotateCcw} label={t('Reset Demo Data')} onPress={() => setDialog('reset')} />
+            <ActionRow icon={LogOut} label={t('Logout')} danger last onPress={() => setDialog('logout')} />
           </Section>
         </View>
       </ScrollView>
 
       <ConfirmationDialog
         visible={dialog === 'reset'}
-        title="Reset demo data?"
-        message="Every order, draft and history entry on this device is replaced with the original demo data. This cannot be undone."
-        confirmLabel="Reset Data"
+        title={t('Reset demo data?')}
+        message={t(
+          'Every order, draft and history entry on this device is replaced with the original demo data. This cannot be undone.',
+        )}
+        confirmLabel={t('Reset Data')}
         tone="danger"
         onCancel={() => setDialog(null)}
         onConfirm={() => void reset()}
       />
       <ConfirmationDialog
         visible={dialog === 'logout'}
-        title="Log out?"
+        title={t('Log out?')}
         message={
           draftTables.length > 0
-            ? `You have ${plural(draftTables.length, 'unfinished draft')} (${draftTables.join(', ')}). Drafts and orders stay on this device.`
-            : 'Active orders stay on this device.'
+            ? t('You have {drafts} ({tables}). Drafts and orders stay on this device.', {
+                drafts: plural(draftTables.length, 'unfinished draft'),
+                tables: draftTables.join(', '),
+              })
+            : t('Active orders stay on this device.')
         }
-        confirmLabel="Log Out"
+        confirmLabel={t('Log Out')}
         onCancel={() => setDialog(null)}
         onConfirm={() => {
           setDialog(null);
           logout();
         }}
       />
-      <BottomSheet visible={aboutOpen} onClose={() => setAboutOpen(false)} title="About" subtitle={`Version ${version}`}>
+      <BottomSheet
+        visible={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        title={t('About')}
+        subtitle={t('Version {version}', { version })}>
         <SheetBody>
           <View style={styles.about}>
             <BrandMark size={48} />
             <View style={styles.fill}>
-              <AppText variant="cardTitle">Mani’s – Staff Workspace</AppText>
+              <AppText variant="cardTitle">{t('Mani’s – Staff Workspace')}</AppText>
               <AppText variant="caption" color="textSecondary">
-                Seamless service. Every table.
+                {t('Seamless service. Every table.')}
               </AppText>
             </View>
           </View>
           <AppText color="textSecondary">
-            This is a functional prototype. Orders, menu and billing are simulated and stored only on this device. Dishes
-            and prices are sample values.
+            {t(
+              'This is a functional prototype. Orders, menu and billing are simulated and stored only on this device. Dishes and prices are sample values.',
+            )}
           </AppText>
         </SheetBody>
       </BottomSheet>

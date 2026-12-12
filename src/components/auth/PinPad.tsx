@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { AppText } from '@/components/common/AppText';
 import { Delete } from '@/components/common/icons';
+import { useT } from '@/i18n';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { haptics } from '@/utils/haptics';
 
@@ -24,6 +25,7 @@ const ROWS = [
 
 /** Masked indicators plus a numeric keypad. The parent verifies the PIN. */
 export function PinPad({ value, status, onChange }: PinPadProps) {
+  const t = useT();
   const shake = useSharedValue(0);
   const locked = status === 'checking' || status === 'success';
 
@@ -47,7 +49,7 @@ export function PinPad({ value, status, onChange }: PinPadProps) {
       <Animated.View
         style={[styles.dots, shakeStyle]}
         accessible
-        accessibilityLabel={`${value.length} of ${PIN_LENGTH} digits entered`}>
+        accessibilityLabel={t('{count} of {total} digits entered', { count: value.length, total: PIN_LENGTH })}>
         {Array.from({ length: PIN_LENGTH }, (_, index) => (
           <View
             key={index}
@@ -72,7 +74,7 @@ export function PinPad({ value, status, onChange }: PinPadProps) {
                   onPress={() => press(key)}
                   disabled={locked}
                   accessibilityRole="button"
-                  accessibilityLabel={key === 'back' ? 'Delete digit' : key}
+                  accessibilityLabel={key === 'back' ? t('Delete digit') : key}
                   style={({ pressed }) => [styles.key, key === 'back' && styles.backKey, pressed && styles.pressed]}>
                   {key === 'back' ? (
                     <Delete size={24} color={colors.primary} />

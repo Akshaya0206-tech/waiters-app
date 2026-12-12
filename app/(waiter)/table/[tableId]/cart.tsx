@@ -24,13 +24,13 @@ import { submitDraft } from '@/features/orders/orderActions';
 import { formatOrderNumber } from '@/features/orders/orderSelectors';
 import { useCartSummary } from '@/hooks/useCartSummary';
 import { useGoBack } from '@/hooks/useGoBack';
+import { localName, plural, useT } from '@/i18n';
 import { useCurrentWaiter } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { useOrder } from '@/stores/orderStore';
 import { showToast } from '@/stores/toastStore';
 import { spacing } from '@/theme/tokens';
 import { haptics } from '@/utils/haptics';
-import { plural } from '@/utils/text';
 
 const SUCCESS_VISIBLE_MS = 850;
 
@@ -41,6 +41,7 @@ interface PlacedOrder {
 }
 
 export default function CartScreen() {
+  const t = useT();
   const { tableId } = useLocalSearchParams<{ tableId: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -87,8 +88,11 @@ export default function CartScreen() {
         isNew: roundNumber === 1,
         message:
           roundNumber === 1
-            ? 'Order placed successfully — Demo Mode.'
-            : `Round ${roundNumber} added to order ${formatOrderNumber(saved.number)} — Demo Mode.`,
+            ? t('Order placed successfully — Demo Mode.')
+            : t('Round {round} added to order {number} — Demo Mode.', {
+                round: roundNumber,
+                number: formatOrderNumber(saved.number),
+              }),
       });
       return;
     }
@@ -112,15 +116,15 @@ export default function CartScreen() {
   if (!draft || lines.length === 0) {
     return (
       <ScreenContainer>
-        <AppHeader title="Review Order" subtitle={`Table ${tableId}`} onBack={goBack} />
+        <AppHeader title={t('Review Order')} subtitle={t('Table {table}', { table: tableId })} onBack={goBack} />
         <EmptyState
           icon={ShoppingBag}
-          title="The cart is empty"
-          message="Add dishes from the menu to place an order."
+          title={t('The cart is empty')}
+          message={t('Add dishes from the menu to place an order.')}
           action={
             draft
-              ? { label: 'Back to menu', onPress: goBack }
-              : { label: 'Go to tables', onPress: () => router.dismissTo('/tables') }
+              ? { label: t('Back to menu'), onPress: goBack }
+              : { label: t('Go to tables'), onPress: () => router.dismissTo('/tables') }
           }
         />
       </ScreenContainer>
@@ -130,10 +134,16 @@ export default function CartScreen() {
   return (
     <ScreenContainer>
       <AppHeader
-        title="Review Order"
-        subtitle={order ? `Order ${formatOrderNumber(order.number)} · Round ${order.rounds.length + 1}` : undefined}
+        title={t('Review Order')}
+        subtitle={
+          order &&
+          t('Order {number} · Round {round}', {
+            number: formatOrderNumber(order.number),
+            round: order.rounds.length + 1,
+          })
+        }
         onBack={goBack}
-        right={<IconButton icon={Trash2} label="Clear cart" onPress={() => setConfirmClear(true)} />}
+        right={<IconButton icon={Trash2} label={t('Clear cart')} onPress={() => setConfirmClear(true)} />}
       />
       <OrderSteps current="Order" />
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
@@ -141,10 +151,10 @@ export default function CartScreen() {
           <OrderFacts
             tableId={tableId}
             facts={[
-              { label: 'Meal', value: mealLabel(draft.mealType) },
-              { label: 'Guests', value: String(draft.guestCount) },
-              { label: 'Waiter', value: waiter?.name ?? '' },
-              { label: 'Service', value: 'Dine-in' },
+              { label: t('Meal'), value: mealLabel(draft.mealType) },
+              { label: t('Guests'), value: String(draft.guestCount) },
+              { label: t('Waiter'), value: waiter ? localName(waiter) : '' },
+              { label: t('Service'), value: t('Dine-in') },
             ]}
           />
 
@@ -166,15 +176,15 @@ export default function CartScreen() {
             ))}
           </Card>
 
-          <SecondaryButton label="Add More Dishes" icon={Plus} onPress={goBack} />
+          <SecondaryButton label={t('Add More Dishes')} icon={Plus} onPress={goBack} />
 
           <View style={styles.note}>
-            <AppText variant="label">Order note (optional)</AppText>
+            <AppText variant="label">{t('Order note (optional)')}</AppText>
             <NoteInput
               value={draft.note}
               onChangeText={(note) => setNote(tableId, note)}
-              placeholder="For example, serve starters first"
-              label="Order note"
+              placeholder={t('For example, serve starters first')}
+              label={t('Order note')}
             />
           </View>
         </ScrollView>
@@ -182,23 +192,26 @@ export default function CartScreen() {
         <BottomBar>
           <View style={styles.total}>
             <View style={styles.fill}>
-              <AppText variant="label">Estimated total</AppText>
+              <AppText variant="label">{t('Estimated total')}</AppText>
               <AppText variant="caption" color="textSecondary">
-                {plural(quantity, 'item')} · Taxes not included
+                {t('{items} · Taxes not included', { items: plural(quantity, 'item') })}
               </AppText>
             </View>
             <MoneyText paise={totalPaise} variant="amount" />
           </View>
-          <PrimaryButton label="Place Order" loading={submitting} onPress={() => void placeOrder()} />
+          <PrimaryButton label={t('Place Order')} loading={submitting} onPress={() => void placeOrder()} />
         </BottomBar>
       </KeyboardAvoidingView>
 
       <InstructionSheet tableId={tableId} target={noteTarget} visible={notesOpen} onClose={closeNotes} />
       <ConfirmationDialog
         visible={confirmClear}
-        title="Clear this cart?"
-        message={`${plural(quantity, 'item')} will be removed from the draft for table ${tableId}.`}
-        confirmLabel="Clear Cart"
+        title={t('Clear this cart?')}
+        message={t('{items} will be removed from the draft for table {table}.', {
+          items: plural(quantity, 'item'),
+          table: tableId,
+        })}
+        confirmLabel={t('Clear Cart')}
         tone="danger"
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {

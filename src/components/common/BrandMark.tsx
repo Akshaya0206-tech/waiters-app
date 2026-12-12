@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { useLanguage, useT } from '@/i18n';
 import { colors } from '@/theme/tokens';
 import { AppText } from './AppText';
 
@@ -29,19 +30,22 @@ export function BrandMark({ size = 32, color = colors.primary }: BrandMarkProps)
 
 /** Wordmark set in tracked capitals. */
 export function BrandLockup({ inverted = false }: { inverted?: boolean }) {
+  const t = useT();
+  const language = useLanguage();
   return (
     <View style={styles.lockup}>
       <BrandMark size={72} color={inverted ? colors.textOnPrimary : colors.primary} />
       <View style={styles.words}>
         <AppText
           variant="amount"
+          language="en"
           color={inverted ? 'textOnPrimary' : 'primary'}
           style={styles.name}
           accessibilityLabel="Mani’s">
           MANI’S
         </AppText>
-        <AppText variant="micro" color={inverted ? 'textOnPrimaryMuted' : 'textSecondary'} style={styles.descriptor}>
-          RESTAURANT
+        <AppText variant="micro" color={inverted ? 'textOnPrimaryMuted' : 'textSecondary'} style={language === 'en' && styles.descriptor}>
+          {t('RESTAURANT')}
         </AppText>
       </View>
     </View>

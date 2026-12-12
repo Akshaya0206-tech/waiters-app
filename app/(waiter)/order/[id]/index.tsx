@@ -20,7 +20,7 @@ import { OrderFacts } from '@/components/orders/OrderFacts';
 import { OrderSteps } from '@/components/orders/OrderSteps';
 import { RoundSection } from '@/components/orders/RoundSection';
 import { cartQuantity } from '@/features/cart/cartLogic';
-import { mealLabel } from '@/features/menu/menuLogic';
+import { mealLabel, orderedDishName } from '@/features/menu/menuLogic';
 import {
   adjustDelivered,
   cancelItems,
@@ -35,9 +35,10 @@ import {
   orderLines,
   summarizeOrder,
 } from '@/features/orders/orderLogic';
-import { displayStatus, formatOrderNumber, paymentLabels } from '@/features/orders/orderSelectors';
+import { displayStatus, formatOrderNumber, paymentLabel } from '@/features/orders/orderSelectors';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useNow } from '@/hooks/useNow';
+import { plural, useT } from '@/i18n';
 import { useWaiterName } from '@/stores/authStore';
 import { useCartStore, useDraft } from '@/stores/cartStore';
 import { useOrder } from '@/stores/orderStore';
@@ -45,10 +46,10 @@ import { showToast } from '@/stores/toastStore';
 import { colors, radius, sizes, spacing } from '@/theme/tokens';
 import type { Order, Result } from '@/types';
 import { haptics } from '@/utils/haptics';
-import { plural } from '@/utils/text';
 import { formatDate, formatElapsed, formatTime } from '@/utils/time';
 
 export default function OrderScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -57,12 +58,12 @@ export default function OrderScreen() {
   if (!order) {
     return (
       <ScreenContainer>
-        <AppHeader title="Order" onBack={goBack} />
+        <AppHeader title={t('Order')} onBack={goBack} />
         <EmptyState
           icon={ClipboardList}
-          title="Order not found"
-          message="It may have been removed when the demo data was reset."
-          action={{ label: 'Go to tables', onPress: () => router.dismissTo('/tables') }}
+          title={t('Order not found')}
+          message={t('It may have been removed when the demo data was reset.')}
+          action={{ label: t('Go to tables'), onPress: () => router.dismissTo('/tables') }}
         />
       </ScreenContainer>
     );
@@ -71,6 +72,7 @@ export default function OrderScreen() {
 }
 
 function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
+  const t = useT();
   const router = useRouter();
   const now = useNow();
   const waiterName = useWaiterName(order.waiterId);
@@ -133,10 +135,16 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
       haptics.error();
       showToast(result.error, 'error');
     } else if (result.value.status === 'CANCELLED') {
-      showToast(`Order ${formatOrderNumber(order.number)} cancelled. Table ${order.tableId} is available.`, 'info');
+      showToast(
+        t('Order {number} cancelled. Table {table} is available.', {
+          number: formatOrderNumber(order.number),
+          table: order.tableId,
+        }),
+        'info',
+      );
       router.dismissTo('/tables');
     } else {
-      showToast(`${quantity} × ${line.name} cancelled.`, 'info');
+      showToast(t('{count} × {dish} cancelled.', { count: quantity, dish: orderedDishName(line) }), 'info');
     }
   };
 
@@ -157,11 +165,11 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
   return (
     <ScreenContainer>
       <AppHeader
-        title={`Order ${formatOrderNumber(order.number)}`}
+        title={t('Order {number}', { number: formatOrderNumber(order.number) })}
         subtitle={
           active
             ? `${formatTime(order.createdAt)} · ${formatElapsed(order.createdAt, now)}`
-            : `${formatDate(order.createdAt)} · Read-only`
+            : t('{date} · Read-only', { date: formatDate(order.createdAt) })
         }
         onBack={onBack}
         right={
@@ -177,16 +185,16 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
         <OrderFacts
           tableId={order.tableId}
           facts={[
-            { label: 'Meal', value: mealLabel(order.mealType) },
-            { label: 'Guests', value: String(order.guestCount) },
-            { label: 'Waiter', value: waiterName },
+            { label: t('Meal'), value: mealLabel(order.mealType) },
+            { label: t('Guests'), value: String(order.guestCount) },
+            { label: t('Waiter'), value: waiterName },
             order.closedAt === null
-              ? { label: 'Ordered', value: formatTime(order.createdAt) }
+              ? { label: t('Ordered'), value: formatTime(order.createdAt) }
               : {
-                  label: order.status === 'CANCELLED' ? 'Cancelled' : 'Completed',
+                  label: t(order.status === 'CANCELLED' ? 'Cancelled' : 'Completed'),
                   value: formatTime(order.closedAt),
                 },
-            ...(order.paymentMethod ? [{ label: 'Payment', value: paymentLabels[order.paymentMethod] }] : []),
+            ...(order.paymentMethod ? [{ label: t('Payment'), value: paymentLabel(order.paymentMethod) }] : []),
           ]}
         />
 
@@ -195,18 +203,18 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
         {unsentQty > 0 && (
           <View style={styles.unsent}>
             <AppText variant="label" color="warning">
-              {plural(unsentQty, 'item')} in an unsent round
+              {t('{items} in an unsent round', { items: plural(unsentQty, 'item') })}
             </AppText>
             <View style={styles.actions}>
               <SecondaryButton
-                label="Discard"
+                label={t('Discard')}
                 tone="danger"
                 size="compact"
                 style={styles.fill}
                 onPress={() => removeDraft(order.tableId)}
               />
               <PrimaryButton
-                label="Review Items"
+                label={t('Review Items')}
                 size="compact"
                 style={styles.fill}
                 onPress={() =>
@@ -232,9 +240,9 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
 
         <Card style={styles.total}>
           <View style={styles.fill}>
-            <AppText variant="label">Estimated total</AppText>
+            <AppText variant="label">{t('Estimated total')}</AppText>
             <AppText variant="caption" color="textSecondary">
-              {plural(summary.activeQty, 'item')} · Taxes not included
+              {t('{items} · Taxes not included', { items: plural(summary.activeQty, 'item') })}
             </AppText>
           </View>
           <MoneyText paise={summary.totalPaise} variant="amount" />
@@ -254,16 +262,16 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
               color={order.status === 'READY' || eligibility.eligible ? 'success' : 'textSecondary'}
               style={styles.fill}>
               {order.status === 'READY'
-                ? 'Marked as Ready to Bill.'
+                ? t('Marked as Ready to Bill.')
                 : order.status === 'BILLING'
-                  ? 'Billing started. Changes are locked.'
+                  ? t('Billing started. Changes are locked.')
                   : eligibility.message}
             </AppText>
           </View>
           <View style={styles.actions}>
             {editable && (
               <SecondaryButton
-                label="Add More Dishes"
+                label={t('Add More Dishes')}
                 icon={Plus}
                 size="compact"
                 style={[styles.addMore, styles.tall]}
@@ -272,7 +280,7 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
             )}
             {order.status === 'OPEN' ? (
               <PrimaryButton
-                label="Ready to Bill"
+                label={t('Ready to Bill')}
                 icon={eligibility.eligible ? undefined : Lock}
                 size="compact"
                 disabled={!eligibility.eligible}
@@ -282,7 +290,7 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
               />
             ) : (
               <PrimaryButton
-                label={order.status === 'READY' ? 'Go to Bill' : 'Take Payment'}
+                label={t(order.status === 'READY' ? 'Go to Bill' : 'Take Payment')}
                 icon={ArrowRight}
                 iconPosition="right"
                 size="compact"
@@ -306,18 +314,26 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
       />
       <ConfirmationDialog
         visible={confirmCancelOpen}
-        title={cancelsWholeOrder ? 'Cancel the whole order?' : 'Cancel this item?'}
+        title={t(cancelsWholeOrder ? 'Cancel the whole order?' : 'Cancel this item?')}
         message={
           cancelRequest === null
             ? ''
             : cancelsWholeOrder
-              ? `This is the last active item. The order will be closed${
-                  unsentQty > 0 ? `, ${plural(unsentQty, 'unsent item')} discarded` : ''
-                } and table ${order.tableId} released.`
-              : `${cancelRequest.quantity} × ${cancelRequest.line.name} will be cancelled and removed from the total.`
+              ? unsentQty > 0
+                ? t(
+                    'This is the last active item. The order will be closed, {items} discarded and table {table} released.',
+                    { items: plural(unsentQty, 'unsent item'), table: order.tableId },
+                  )
+                : t('This is the last active item. The order will be closed and table {table} released.', {
+                    table: order.tableId,
+                  })
+              : t('{count} × {dish} will be cancelled and removed from the total.', {
+                  count: cancelRequest.quantity,
+                  dish: orderedDishName(cancelRequest.line),
+                })
         }
-        confirmLabel={cancelsWholeOrder ? 'Cancel Order' : 'Cancel Item'}
-        cancelLabel="Keep"
+        confirmLabel={t(cancelsWholeOrder ? 'Cancel Order' : 'Cancel Item')}
+        cancelLabel={t('Keep')}
         tone="danger"
         onCancel={() => setConfirmCancelOpen(false)}
         onConfirm={() => void confirmCancel()}
@@ -325,19 +341,22 @@ function OrderDetails({ order, onBack }: { order: Order; onBack: () => void }) {
       <BottomSheet
         visible={readyOpen}
         onClose={closeReady}
-        title="Mark as Ready to Bill?"
-        subtitle={`Order ${formatOrderNumber(order.number)} · Table ${order.tableId}`}>
+        title={t('Mark as Ready to Bill?')}
+        subtitle={t('Order {number} · Table {table}', {
+          number: formatOrderNumber(order.number),
+          table: order.tableId,
+        })}>
         <SheetBody>
           <View style={styles.readyRow}>
-            <AppText color="textSecondary">{plural(summary.servedQty, 'item')} served</AppText>
+            <AppText color="textSecondary">{t('{items} served', { items: plural(summary.servedQty, 'item') })}</AppText>
             <MoneyText paise={summary.totalPaise} variant="amount" />
           </View>
           <AppText color="textSecondary">
-            Demo Mode: the status changes on this device only. Nothing is sent to a billing counter.
+            {t('Demo Mode: the status changes on this device only. Nothing is sent to a billing counter.')}
           </AppText>
         </SheetBody>
         <SheetFooter>
-          <PrimaryButton label="Mark Ready & Open Bill" onPress={() => void confirmReady()} />
+          <PrimaryButton label={t('Mark Ready & Open Bill')} onPress={() => void confirmReady()} />
         </SheetFooter>
       </BottomSheet>
     </ScreenContainer>

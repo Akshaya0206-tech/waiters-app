@@ -14,6 +14,7 @@ import {
   QUICK_INSTRUCTIONS,
   setLineInstructions,
 } from '@/features/cart/cartLogic';
+import { localName, useT } from '@/i18n';
 import { useCartStore } from '@/stores/cartStore';
 import { spacing } from '@/theme/tokens';
 import type { CartItem, DishInstructions, MenuItem } from '@/types';
@@ -36,6 +37,7 @@ const NO_ITEMS: CartItem[] = [];
 
 /** Adds or edits cooking instructions for one dish in a table's draft. */
 export function InstructionSheet({ tableId, target, visible, onClose }: InstructionSheetProps) {
+  const t = useT();
   const items = useCartStore((state) => state.drafts[tableId]?.items ?? NO_ITEMS);
   const updateItems = useCartStore((state) => state.updateItems);
   const lines = target ? items.filter((item) => item.menuItemId === target.dish.id) : NO_ITEMS;
@@ -52,7 +54,11 @@ export function InstructionSheet({ tableId, target, visible, onClose }: Instruct
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Special Instructions" subtitle={target?.dish.name}>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={t('Special Instructions')}
+      subtitle={target ? localName(target.dish) : undefined}>
       {target && (
         <InstructionForm
           key={`${target.dish.id}-${target.lineId ?? ''}`}
@@ -72,6 +78,7 @@ interface InstructionFormProps {
 }
 
 function InstructionForm({ lines, initialLineId, onSave }: InstructionFormProps) {
+  const t = useT();
   const initial = lines.find((line) => line.id === initialLineId) ?? lines[0];
   const [lineId, setLineId] = useState(initial?.id ?? null);
   const [value, setValue] = useState<DishInstructions>(initial?.instructions ?? NO_INSTRUCTIONS);
@@ -96,12 +103,12 @@ function InstructionForm({ lines, initialLineId, onSave }: InstructionFormProps)
       <SheetBody>
         {lines.length > 1 && !initialLineId && (
           <View style={styles.section}>
-            <AppText variant="label">Which portion?</AppText>
+            <AppText variant="label">{t('Which portion?')}</AppText>
             <View style={styles.chips}>
               {lines.map((candidate) => (
                 <Chip
                   key={candidate.id}
-                  label={`${candidate.quantity} × ${describeInstructions(candidate.instructions) || 'Regular'}`}
+                  label={`${candidate.quantity} × ${describeInstructions(candidate.instructions) || t('Regular')}`}
                   selected={candidate.id === lineId}
                   onPress={() => selectLine(candidate)}
                 />
@@ -110,12 +117,12 @@ function InstructionForm({ lines, initialLineId, onSave }: InstructionFormProps)
           </View>
         )}
         <View style={styles.section}>
-          <AppText variant="label">Quick select</AppText>
+          <AppText variant="label">{t('Quick select')}</AppText>
           <View style={styles.chips}>
             {QUICK_INSTRUCTIONS.map((label) => (
               <Chip
                 key={label}
-                label={label}
+                label={t(label)}
                 multiple
                 selected={value.quick.includes(label)}
                 onPress={() => toggle(label)}
@@ -124,27 +131,27 @@ function InstructionForm({ lines, initialLineId, onSave }: InstructionFormProps)
           </View>
         </View>
         <View style={styles.section}>
-          <AppText variant="label">Custom instruction</AppText>
+          <AppText variant="label">{t('Custom instruction')}</AppText>
           <NoteInput
             value={value.custom}
             onChangeText={(custom) => setValue((current) => ({ ...current, custom }))}
-            placeholder="For example, cut into small pieces"
-            label="Custom instruction"
+            placeholder={t('For example, cut into small pieces')}
+            label={t('Custom instruction')}
           />
         </View>
         {line && line.quantity > 1 && (
           <View style={styles.apply}>
             <View style={styles.applyText}>
-              <AppText variant="label">Apply to</AppText>
+              <AppText variant="label">{t('Apply to')}</AppText>
               <AppText variant="caption" color="textSecondary">
                 {quantity === line.quantity
-                  ? `All ${line.quantity} portions`
-                  : `${quantity} of ${line.quantity}. The rest stay as they are.`}
+                  ? t('All {count} portions', { count: line.quantity })
+                  : t('{count} of {total}. The rest stay as they are.', { count: quantity, total: line.quantity })}
               </AppText>
             </View>
             <QuantityStepper
               value={quantity}
-              label="portions"
+              label={t('portions')}
               canDecrement={quantity > 1}
               canIncrement={quantity < line.quantity}
               onDecrement={() => setQuantity((count) => Math.max(1, count - 1))}
@@ -156,13 +163,13 @@ function InstructionForm({ lines, initialLineId, onSave }: InstructionFormProps)
       <SheetFooter>
         <View style={styles.actions}>
           <SecondaryButton
-            label="Clear"
+            label={t('Clear')}
             disabled={!hasInstructions(value)}
             onPress={() => setValue(NO_INSTRUCTIONS)}
             style={styles.clear}
           />
           <PrimaryButton
-            label={line ? 'Save Instructions' : 'Add Dish'}
+            label={t(line ? 'Save Instructions' : 'Add Dish')}
             onPress={() => onSave(line?.id ?? null, value, quantity)}
             style={styles.save}
           />

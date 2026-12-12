@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { activeQty } from '@/features/orders/orderLogic';
+import { useT } from '@/i18n';
 import { useWaiterName } from '@/stores/authStore';
 import { spacing } from '@/theme/tokens';
 import type { OrderRound } from '@/types';
@@ -17,6 +18,7 @@ interface RoundSectionProps {
 
 /** Active dishes of one round. Fully cancelled dishes are listed separately. */
 export function RoundSection({ round, ...lineProps }: RoundSectionProps) {
+  const t = useT();
   const waiterName = useWaiterName(round.waiterId);
   const lines = round.lines.filter((line) => activeQty(line) > 0);
   if (lines.length === 0) return null;
@@ -25,7 +27,10 @@ export function RoundSection({ round, ...lineProps }: RoundSectionProps) {
       <View>
         <View style={styles.heading}>
           <AppText variant="cardTitle" accessibilityRole="header">
-            Round {String(round.number).padStart(2, '0')} — {formatTime(round.placedAt)}
+            {t('Round {round} — {time}', {
+              round: String(round.number).padStart(2, '0'),
+              time: formatTime(round.placedAt),
+            })}
           </AppText>
           <AppText variant="caption" color="textSecondary">
             {waiterName}
@@ -33,7 +38,7 @@ export function RoundSection({ round, ...lineProps }: RoundSectionProps) {
         </View>
         {round.note ? (
           <AppText variant="caption" color="textSecondary">
-            Note: {round.note}
+            {t('Note: {note}', { note: round.note })}
           </AppText>
         ) : null}
       </View>

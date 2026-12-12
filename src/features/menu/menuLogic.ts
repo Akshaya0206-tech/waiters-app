@@ -1,4 +1,6 @@
-import type { MealType, MenuCategoryId, MenuItem } from '@/types';
+import { localName, t } from '@/i18n';
+import { useMenuStore } from '@/stores/menuStore';
+import type { MealType, MenuCategoryId, MenuItem, OrderLine } from '@/types';
 
 export type MenuFilterId = 'all' | 'popular' | MenuCategoryId;
 
@@ -11,8 +13,10 @@ export interface MenuQuery {
 
 const normalize = (value: string) =>
   value
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    // Keeps Latin letters, digits and the Tamil block.
+    .replace(/[^a-z0-9\u0b80-\u0bff]+/g, ' ')
     .trim();
 
 /**
@@ -22,7 +26,8 @@ const normalize = (value: string) =>
 export function searchScore(item: MenuItem, rawQuery: string): number {
   const query = normalize(rawQuery);
   if (!query) return 1;
-  const name = normalize(item.name);
+  const names = [item.name, item.nameTa ?? ''].map(normalize);
+  const nameWords = names.join(' ').split(' ');
   const code = normalize(item.code);
   const aliases = item.aliases.map(normalize);
   const tokens = query.split(' ');
@@ -30,12 +35,12 @@ export function searchScore(item: MenuItem, rawQuery: string): number {
     tokens.every((token) => words.some((word) => word.startsWith(token)));
 
   if (code === query) return 100;
-  if (name.startsWith(query)) return 90;
+  if (names.some((name) => name.startsWith(query))) return 90;
   if (code.startsWith(query)) return 80;
-  if (everyTokenStartsAWordIn(name.split(' '))) return 70;
-  if (everyTokenStartsAWordIn([...name.split(' '), ...aliases.join(' ').split(' ')])) return 60;
+  if (everyTokenStartsAWordIn(nameWords)) return 70;
+  if (everyTokenStartsAWordIn([...nameWords, ...aliases.join(' ').split(' ')])) return 60;
 
-  const haystack = [name, code, ...aliases].join(' ');
+  const haystack = [...names, code, ...aliases].join(' ');
   return tokens.every((token) => haystack.includes(token)) ? 40 : 0;
 }
 
@@ -55,7 +60,16 @@ export function filterMenu(items: MenuItem[], query: MenuQuery): MenuItem[] {
     .map((entry) => entry.item);
 }
 
-export const mealLabel = (mealType: MealType) => (mealType === 'LUNCH' ? 'Lunch' : 'Dinner');
+export const mealLabel = (mealType: MealType) => t(mealType === 'LUNCH' ? 'Lunch' : 'Dinner');
+
+/**
+ * Name of an ordered dish in the current language. An order keeps the name it
+ * was placed with, so the translation applies only while the menu still agrees.
+ */
+export function orderedDishName(line: Pick<OrderLine, 'menuItemId' | 'name'>): string {
+  const dish = useMenuStore.getState().items.find((item) => item.id === line.menuItemId);
+  return dish?.name === line.name ? localName(dish) : line.name;
+}
 
 /** The meal a new order most likely needs at this time of day. */
 export function suggestMeal(at: number): MealType {

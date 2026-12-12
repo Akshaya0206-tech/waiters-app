@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '@/i18n';
 import { colors, motion, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { BrandLockup } from './BrandMark';
@@ -16,6 +17,7 @@ interface BrandSplashProps {
 
 /** Covers the app while saved state loads, then fades to the first screen. */
 export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const opacity = useSharedValue(1);
   const [minimumShown, setMinimumShown] = useState(false);
@@ -41,15 +43,17 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
         <View style={styles.rule} />
         <View style={styles.titles}>
           <AppText variant="section" color="textOnPrimary" weight="semibold">
-            Staff Workspace
+            {t('Staff Workspace')}
           </AppText>
-          <AppText color="textOnPrimaryMuted">Seamless service. Every table.</AppText>
+          <AppText color="textOnPrimaryMuted" align="center">
+            {t('Seamless service. Every table.')}
+          </AppText>
         </View>
       </Animated.View>
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.xl }]}>
         <ActivityIndicator color={colors.textOnPrimaryMuted} />
         <AppText variant="micro" color="textOnPrimaryMuted">
-          Version {Constants.expoConfig?.version ?? '1.0.0'}
+          {t('Version {version}', { version: Constants.expoConfig?.version ?? '1.0.0' })}
         </AppText>
       </View>
     </Animated.View>

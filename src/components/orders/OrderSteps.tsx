@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { Check } from '@/components/common/icons';
+import { useT } from '@/i18n';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 const steps = ['Order', 'Serve', 'Bill', 'Pay'] as const;
@@ -8,13 +9,18 @@ export type OrderStep = (typeof steps)[number];
 
 /** Where an order is on its way from the menu to payment. */
 export function OrderSteps({ current }: { current: OrderStep }) {
+  const t = useT();
   const currentIndex = steps.indexOf(current);
   return (
     <View
       style={styles.row}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${currentIndex + 1} of ${steps.length}: ${current}`}>
+      accessibilityLabel={t('Step {step} of {total}: {name}', {
+        step: currentIndex + 1,
+        total: steps.length,
+        name: t(current),
+      })}>
       {steps.map((step, index) => {
         const done = index < currentIndex;
         const active = index === currentIndex;
@@ -35,7 +41,7 @@ export function OrderSteps({ current }: { current: OrderStep }) {
               weight={active ? 'bold' : 'medium'}
               color={active ? 'primary' : 'textSecondary'}
               maxFontSizeMultiplier={1.1}>
-              {step}
+              {t(step)}
             </AppText>
           </View>
         );
@@ -48,12 +54,12 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.xs,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
   },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   grow: { flexGrow: 1 },
   line: { flex: 1, minWidth: 6, height: 2, borderRadius: radius.pill, backgroundColor: colors.border },
   lineDone: { backgroundColor: colors.success },

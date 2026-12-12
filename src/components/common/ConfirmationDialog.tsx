@@ -1,4 +1,5 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useT } from '@/i18n';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { PrimaryButton, SecondaryButton } from './Button';
@@ -19,11 +20,12 @@ export function ConfirmationDialog({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'Go back',
+  cancelLabel,
   tone = 'default',
   onConfirm,
   onCancel,
 }: ConfirmationDialogProps) {
+  const t = useT();
   return (
     <Modal
       transparent
@@ -33,12 +35,17 @@ export function ConfirmationDialog({
       statusBarTranslucent
       navigationBarTranslucent>
       <View style={styles.center}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel="Close dialog" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel={t('Close dialog')} />
         <View style={styles.card} accessibilityViewIsModal accessibilityRole="alert">
           <AppText variant="section">{title}</AppText>
           <AppText color="textSecondary">{message}</AppText>
           <View style={styles.actions}>
-            <SecondaryButton label={cancelLabel} onPress={onCancel} size="compact" style={styles.action} />
+            <SecondaryButton
+              label={cancelLabel ?? t('Go back')}
+              onPress={onCancel}
+              size="compact"
+              style={styles.action}
+            />
             <PrimaryButton label={confirmLabel} onPress={onConfirm} tone={tone} size="compact" style={styles.action} />
           </View>
         </View>

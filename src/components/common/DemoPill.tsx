@@ -1,14 +1,16 @@
 import { StyleSheet, View } from 'react-native';
+import { useT, type PlainKey } from '@/i18n';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { FlaskConical } from './icons';
 
-export function DemoPill({ label = 'Demo Mode' }: { label?: string }) {
+export function DemoPill({ label = 'Demo Mode' }: { label?: PlainKey }) {
+  const t = useT();
   return (
     <View style={styles.pill}>
       <FlaskConical size={13} color={colors.textSecondary} />
       <AppText variant="micro" color="textSecondary">
-        {label}
+        {t(label)}
       </AppText>
     </View>
   );

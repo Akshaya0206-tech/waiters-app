@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useT } from '@/i18n';
 import { spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
@@ -14,11 +15,17 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ title, subtitle, onBack, right }: AppHeaderProps) {
+  const t = useT();
   return (
     <View style={[styles.header, onBack ? styles.focused : styles.tab]}>
-      {onBack && <IconButton icon={ArrowLeft} label="Go back" onPress={onBack} active />}
+      {onBack && <IconButton icon={ArrowLeft} label={t('Go back')} onPress={onBack} active />}
       <View style={styles.text}>
-        <AppText variant={onBack ? 'section' : 'screenTitle'} accessibilityRole="header" numberOfLines={1}>
+        <AppText
+          variant={onBack ? 'section' : 'screenTitle'}
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}>
           {title}
         </AppText>
         {subtitle ? (

@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
+import { useT, type PlainKey } from '@/i18n';
 import { colors, radius, spacing, type ColorName } from '@/theme/tokens';
 import type { DeliveryStatus, TableStatus } from '@/types';
 import type { DisplayStatus } from '@/features/orders/orderSelectors';
 import { AppText } from './AppText';
 
 export interface StatusStyle {
-  label: string;
+  label: PlainKey;
   text: ColorName;
   accent: ColorName;
   background: ColorName;
@@ -51,11 +52,12 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, label }: StatusBadgeProps) {
+  const t = useT();
   return (
     <View style={[styles.badge, { backgroundColor: colors[status.background] }]}>
       <View style={[styles.dot, { backgroundColor: colors[status.accent] }]} />
       <AppText variant="micro" color={status.text}>
-        {label ?? status.label}
+        {label ?? t(status.label)}
       </AppText>
     </View>
   );

@@ -1,4 +1,5 @@
 import { StyleSheet, TextInput } from 'react-native';
+import { useLanguage } from '@/i18n';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { colors, fontFamily, LARGE_TEXT_SCALE, MAX_SYSTEM_FONT_SCALE, radius, spacing } from '@/theme/tokens';
 
@@ -10,6 +11,7 @@ interface NoteInputProps {
 }
 
 export function NoteInput({ value, onChangeText, placeholder, label }: NoteInputProps) {
+  const language = useLanguage();
   const largeText = usePreferencesStore((state) => state.largeText);
   return (
     <TextInput
@@ -21,7 +23,10 @@ export function NoteInput({ value, onChangeText, placeholder, label }: NoteInput
       multiline
       maxLength={140}
       maxFontSizeMultiplier={MAX_SYSTEM_FONT_SCALE}
-      style={[styles.input, { fontSize: 15 * (largeText ? LARGE_TEXT_SCALE : 1) }]}
+      style={[
+        styles.input,
+        { fontFamily: fontFamily[language].medium, fontSize: 15 * (largeText ? LARGE_TEXT_SCALE : 1) },
+      ]}
     />
   );
 }
@@ -35,7 +40,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
     color: colors.text,
-    fontFamily: fontFamily.medium,
     textAlignVertical: 'top',
   },
 });

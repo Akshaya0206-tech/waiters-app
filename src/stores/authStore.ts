@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { localName, useLanguage } from '@/i18n';
 import type { DemoSession, Waiter } from '@/types';
 import { persistConfig } from './persistence';
 
@@ -25,5 +26,8 @@ export const useAuthStore = create<AuthState>()(
 export const useCurrentWaiter = (): Waiter | undefined =>
   useAuthStore((state) => state.waiters.find((waiter) => waiter.id === state.session?.waiterId));
 
-export const useWaiterName = (waiterId: string): string =>
-  useAuthStore((state) => state.waiters.find((waiter) => waiter.id === waiterId)?.name ?? 'Unknown');
+export function useWaiterName(waiterId: string): string {
+  useLanguage();
+  const waiter = useAuthStore((state) => state.waiters.find((candidate) => candidate.id === waiterId));
+  return waiter ? localName(waiter) : '–';
+}

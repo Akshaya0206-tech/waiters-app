@@ -5,9 +5,12 @@ export type Paise = number;
 
 export type MealType = 'LUNCH' | 'DINNER';
 
+export type Language = 'en' | 'ta';
+
 export interface Waiter {
   id: string;
   name: string;
+  nameTa?: string;
   staffId: string;
   role: 'Waiter';
 }
@@ -49,12 +52,15 @@ export type MenuCategoryId =
 export interface MenuCategory {
   id: MenuCategoryId;
   name: string;
+  nameTa?: string;
 }
 
 export interface MenuItem {
   id: string;
   code: string;
   name: string;
+  /** Shown when the app is in Tamil, and searchable in either language. */
+  nameTa?: string;
   aliases: string[];
   pricePaise: Paise;
   categoryId: MenuCategoryId;
@@ -67,7 +73,7 @@ export interface MenuItem {
 }
 
 export interface DishInstructions {
-  /** Labels of selected quick instructions. */
+  /** Selected quick instructions, always saved by their English label. */
   quick: string[];
   custom: string;
 }
@@ -179,6 +185,7 @@ export type DeliveryStatus = 'PENDING' | 'PARTIAL' | 'SERVED' | 'CANCELLED';
 export interface Preferences {
   haptics: boolean;
   largeText: boolean;
+  language: Language;
 }
 
 export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string };

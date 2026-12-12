@@ -6,8 +6,10 @@ import { AppText } from '@/components/common/AppText';
 import { BottomSheet, SheetBody } from '@/components/common/BottomSheet';
 import { BrandMark } from '@/components/common/BrandMark';
 import { DemoPill } from '@/components/common/DemoPill';
+import { LanguageSwitch } from '@/components/common/LanguageSwitch';
 import { ScreenContainer } from '@/components/common/ScreenContainer';
 import { startSession, verifyPin } from '@/features/auth/authActions';
+import { localName, useT } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { colors, spacing } from '@/theme/tokens';
 import type { Waiter } from '@/types';
@@ -17,6 +19,7 @@ import { haptics } from '@/utils/haptics';
 const SUCCESS_PAUSE_MS = 320;
 
 export default function LoginScreen() {
+  const t = useT();
   const waiters = useAuthStore((state) => state.waiters);
   const [selected, setSelected] = useState<Waiter | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -54,20 +57,22 @@ export default function LoginScreen() {
         <View style={styles.brand}>
           <BrandMark size={44} />
           <View>
-            <AppText variant="section" color="primary" style={styles.name}>
+            <AppText variant="section" color="primary" language="en" style={styles.name}>
               MANI’S
             </AppText>
             <AppText variant="caption" color="textSecondary">
-              Staff Workspace
+              {t('Staff Workspace')}
             </AppText>
           </View>
         </View>
 
+        <LanguageSwitch />
+
         <View style={styles.heading}>
           <AppText variant="screenTitle" accessibilityRole="header">
-            Welcome back!
+            {t('Welcome back!')}
           </AppText>
-          <AppText color="textSecondary">Select your profile to start serving.</AppText>
+          <AppText color="textSecondary">{t('Select your profile to start serving.')}</AppText>
         </View>
 
         <View style={styles.grid}>
@@ -84,7 +89,9 @@ export default function LoginScreen() {
         <View style={styles.footer}>
           <DemoPill label="Demo authentication" />
           <AppText variant="caption" color="textSecondary" align="center">
-            The demo PIN for every profile is 2580.{'\n'}It is not a production credential.
+            {t('The demo PIN for every profile is 2580.')}
+            {'\n'}
+            {t('It is not a production credential.')}
           </AppText>
         </View>
       </ScrollView>
@@ -92,8 +99,8 @@ export default function LoginScreen() {
       <BottomSheet
         visible={sheetOpen}
         onClose={closePin}
-        title={`Hi, ${selected?.name ?? ''}`}
-        subtitle={`${selected?.staffId ?? ''} · Enter your 4-digit PIN`}>
+        title={t('Hi, {name}', { name: selected ? localName(selected) : '' })}
+        subtitle={t('{staffId} · Enter your 4-digit PIN', { staffId: selected?.staffId ?? '' })}>
         <SheetBody>
           <PinPad value={pin} status={status} onChange={(value) => void changePin(value)} />
           <AppText
@@ -102,7 +109,11 @@ export default function LoginScreen() {
             color={status === 'error' ? 'error' : 'success'}
             accessibilityLiveRegion="polite"
             style={styles.message}>
-            {status === 'error' ? 'Incorrect PIN. Please try again.' : status === 'success' ? 'Signed in' : ' '}
+            {status === 'error'
+              ? t('Incorrect PIN. Please try again.')
+              : status === 'success'
+                ? t('Signed in')
+                : ' '}
           </AppText>
         </SheetBody>
       </BottomSheet>
@@ -114,7 +125,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: spacing.xl, gap: spacing.xl, backgroundColor: colors.background },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { letterSpacing: 4 },
-  heading: { gap: spacing.xs, marginTop: spacing.lg },
+  heading: { gap: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   footer: { marginTop: 'auto', gap: spacing.sm, paddingTop: spacing.lg },
   message: { marginTop: -spacing.sm },

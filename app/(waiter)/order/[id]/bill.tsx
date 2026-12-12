@@ -18,25 +18,27 @@ import {
   simulateBillingStarted,
 } from '@/features/billing-simulation/billingSimulationActions';
 import { PaymentOptions } from '@/features/billing-simulation/PaymentOptions';
+import { orderedDishName } from '@/features/menu/menuLogic';
 import { billItems, summarizeOrder } from '@/features/orders/orderLogic';
 import { formatOrderNumber } from '@/features/orders/orderSelectors';
 import { useGoBack } from '@/hooks/useGoBack';
+import { plural, useT, type MessageKey } from '@/i18n';
 import { useOrder } from '@/stores/orderStore';
 import { showToast } from '@/stores/toastStore';
 import { colors, radius, sizes, spacing } from '@/theme/tokens';
 import type { Order, PaymentMethod, Result } from '@/types';
 import { haptics } from '@/utils/haptics';
 import { formatMoney } from '@/utils/money';
-import { plural } from '@/utils/text';
 
-const receivedText: Record<PaymentMethod, string> = {
-  CASH: 'received in cash',
-  GPAY: 'received by GPay',
-  CARD: 'paid by card',
-};
+const receivedText = {
+  CASH: '{amount} received in cash',
+  GPAY: '{amount} received by GPay',
+  CARD: '{amount} paid by card',
+} as const satisfies Record<PaymentMethod, MessageKey>;
 
 /** PROTOTYPE ONLY. Plays the part of the billing counter: bill, payment, close. */
 export default function BillScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const order = useOrder(id);
@@ -46,12 +48,12 @@ export default function BillScreen() {
   if (order?.status !== 'READY' && order?.status !== 'BILLING') {
     return (
       <ErrorState
-        title="No bill for this order"
-        message={order ? 'Mark the order Ready to Bill first.' : 'This order no longer exists.'}
+        title={t('No bill for this order')}
+        message={t(order ? 'Mark the order Ready to Bill first.' : 'This order no longer exists.')}
         action={
           order
-            ? { label: 'View Order', onPress: () => router.dismissTo({ pathname: '/order/[id]', params: { id } }) }
-            : { label: 'Go to tables', onPress: () => router.dismissTo('/tables') }
+            ? { label: t('View Order'), onPress: () => router.dismissTo({ pathname: '/order/[id]', params: { id } }) }
+            : { label: t('Go to tables'), onPress: () => router.dismissTo('/tables') }
         }
       />
     );
@@ -60,6 +62,7 @@ export default function BillScreen() {
 }
 
 function Bill({ order }: { order: Order }) {
+  const t = useT();
   const router = useRouter();
   const goBack = useGoBack({ pathname: '/order/[id]', params: { id: order.id } });
   const [busy, setBusy] = useState(false);
@@ -68,7 +71,7 @@ function Bill({ order }: { order: Order }) {
 
   const summary = summarizeOrder(order);
   const isBilling = order.status === 'BILLING';
-  const receivedLabel = method && `${formatMoney(summary.totalPaise)} ${receivedText[method]}`;
+  const receivedLabel = method && t(receivedText[method], { amount: formatMoney(summary.totalPaise) });
 
   const run = async (action: () => Promise<Result<Order>>) => {
     setBusy(true);
@@ -93,13 +96,13 @@ function Bill({ order }: { order: Order }) {
   return (
     <ScreenContainer>
       <AppHeader
-        title={`Bill · Table ${order.tableId}`}
-        subtitle={`Order ${formatOrderNumber(order.number)}`}
+        title={t('Bill · Table {table}', { table: order.tableId })}
+        subtitle={t('Order {number}', { number: formatOrderNumber(order.number) })}
         onBack={goBack}
         right={
           <View style={styles.headerRight}>
             <DemoPill label="Demo" />
-            <IconButton icon={LayoutGrid} label="All tables" active onPress={() => router.dismissTo('/tables')} />
+            <IconButton icon={LayoutGrid} label={t('All tables')} active onPress={() => router.dismissTo('/tables')} />
           </View>
         }
       />
@@ -109,9 +112,9 @@ function Bill({ order }: { order: Order }) {
         <Card style={styles.card}>
           <View style={styles.row}>
             <View style={styles.fill}>
-              <AppText variant="label">Estimated total</AppText>
+              <AppText variant="label">{t('Estimated total')}</AppText>
               <AppText variant="caption" color="textSecondary">
-                {plural(summary.activeQty, 'item')} · Taxes not included
+                {t('{items} · Taxes not included', { items: plural(summary.activeQty, 'item') })}
               </AppText>
             </View>
             <MoneyText paise={summary.totalPaise} variant="amount" />
@@ -132,7 +135,7 @@ function Bill({ order }: { order: Order }) {
               <AppText variant="label" color="textSecondary" style={styles.quantity}>
                 {item.quantity} ×
               </AppText>
-              <AppText style={styles.fill}>{item.name}</AppText>
+              <AppText style={styles.fill}>{orderedDishName(item)}</AppText>
               <MoneyText paise={item.amountPaise} />
             </View>
           ))}
@@ -145,11 +148,11 @@ function Bill({ order }: { order: Order }) {
             <View style={styles.message}>
               <Lock size={16} color={colors.textSecondary} />
               <AppText variant="caption" color="textSecondary" style={styles.fill}>
-                Starting the bill locks the order. No billing system is connected.
+                {t('Starting the bill locks the order. No billing system is connected.')}
               </AppText>
             </View>
             <PrimaryButton
-              label="Start Billing"
+              label={t('Start Billing')}
               loading={busy}
               onPress={() => void run(() => simulateBillingStarted(order.id))}
             />
@@ -176,14 +179,16 @@ function Bill({ order }: { order: Order }) {
               </Pressable>
             ) : (
               <AppText variant="label" color="textSecondary">
-                Choose how the customer is paying.
+                {t('Choose how the customer is paying.')}
               </AppText>
             )}
             <PrimaryButton
-              label="Complete Bill & Close Order"
+              label={t('Complete Bill & Close Order')}
               disabled={!method || !received}
               loading={busy}
-              accessibilityHint={received ? undefined : 'Choose a payment method and confirm the payment first.'}
+              accessibilityHint={
+                received ? undefined : t('Choose a payment method and confirm the payment first.')
+              }
               onPress={() => method && void run(() => simulateBillCompleted(order.id, method))}
             />
           </>

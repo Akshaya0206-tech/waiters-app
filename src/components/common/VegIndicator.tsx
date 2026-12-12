@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { useT } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 /**
@@ -6,13 +7,14 @@ import { colors } from '@/theme/tokens';
  * for vegetarian and a triangle for non-vegetarian.
  */
 export function VegIndicator({ isVeg }: { isVeg: boolean }) {
+  const t = useT();
   const color = isVeg ? colors.success : colors.error;
   return (
     <View
       style={[styles.box, { borderColor: color }]}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={isVeg ? 'Vegetarian' : 'Non-vegetarian'}>
+      accessibilityLabel={t(isVeg ? 'Vegetarian' : 'Non-vegetarian')}>
       <View style={isVeg ? [styles.disc, { backgroundColor: color }] : [styles.triangle, { borderBottomColor: color }]} />
     </View>
   );

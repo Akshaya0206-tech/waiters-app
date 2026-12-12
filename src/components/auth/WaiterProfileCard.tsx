@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { Avatar } from '@/components/common/Avatar';
 import { Check } from '@/components/common/icons';
+import { localName, useT } from '@/i18n';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { Waiter } from '@/types';
 
@@ -12,16 +13,18 @@ interface WaiterProfileCardProps {
 }
 
 export function WaiterProfileCard({ waiter, selected, onPress }: WaiterProfileCardProps) {
+  const t = useT();
+  const name = localName(waiter);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${waiter.name}, staff ID ${waiter.staffId}`}
+      accessibilityLabel={t('{name}, staff ID {staffId}', { name, staffId: waiter.staffId })}
       accessibilityState={{ selected }}
       style={({ pressed }) => [styles.card, selected && styles.selected, pressed && styles.pressed]}>
-      <Avatar name={waiter.name} size={64} selected={selected} />
+      <Avatar name={name} size={64} selected={selected} />
       <View style={styles.text}>
-        <AppText variant="cardTitle">{waiter.name}</AppText>
+        <AppText variant="cardTitle">{name}</AppText>
         <AppText variant="caption" color="textSecondary">
           {waiter.staffId}
         </AppText>

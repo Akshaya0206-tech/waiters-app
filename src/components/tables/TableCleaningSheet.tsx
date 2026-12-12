@@ -5,6 +5,7 @@ import { PrimaryButton } from '@/components/common/Button';
 import { CircleCheck, Sparkles } from '@/components/common/icons';
 import { StatusBadge, tableStatusStyles } from '@/components/common/StatusBadge';
 import { formatOrderNumber } from '@/features/orders/orderSelectors';
+import { useT } from '@/i18n';
 import { useWaiterName } from '@/stores/authStore';
 import type { Order, TableStatus } from '@/types';
 
@@ -25,6 +26,7 @@ export function TableCleaningSheet({
   onStartCleaning,
   onMarkAvailable,
 }: TableCleaningSheetProps) {
+  const t = useT();
   const waiterName = useWaiterName(target?.order.waiterId ?? '');
   const order = target?.order;
   const isCleaning = target?.status === 'CLEANING';
@@ -32,8 +34,8 @@ export function TableCleaningSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={`Table ${order?.tableId ?? ''}`}
-      subtitle={order && `Order ${formatOrderNumber(order.number)} · ${waiterName}`}>
+      title={t('Table {table}', { table: order?.tableId ?? '' })}
+      subtitle={order && `${t('Order {number}', { number: formatOrderNumber(order.number) })} · ${waiterName}`}>
       {order && (
         <>
           <SheetBody>
@@ -42,15 +44,15 @@ export function TableCleaningSheet({
             </View>
             <AppText color="textSecondary">
               {isCleaning
-                ? 'When the table is clean and set, make it available for new guests.'
-                : 'The bill is paid. Start cleaning once the guests have left.'}
+                ? t('When the table is clean and set, make it available for new guests.')
+                : t('The bill is paid. Start cleaning once the guests have left.')}
             </AppText>
           </SheetBody>
           <SheetFooter>
             {isCleaning ? (
-              <PrimaryButton label="Mark as Available" icon={CircleCheck} onPress={() => onMarkAvailable(order)} />
+              <PrimaryButton label={t('Mark as Available')} icon={CircleCheck} onPress={() => onMarkAvailable(order)} />
             ) : (
-              <PrimaryButton label="Start Cleaning" icon={Sparkles} onPress={() => onStartCleaning(order)} />
+              <PrimaryButton label={t('Start Cleaning')} icon={Sparkles} onPress={() => onStartCleaning(order)} />
             )}
           </SheetFooter>
         </>

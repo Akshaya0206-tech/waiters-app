@@ -1,10 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, sizes, spacing } from '@/theme/tokens';
+import type { Language } from '@/types';
 import { haptics } from '@/utils/haptics';
 import { AppText } from './AppText';
 
 interface SegmentedControlProps<Id extends string> {
-  options: { id: Id; label: string }[];
+  /** `language` is for options written in a language other than the app's. */
+  options: { id: Id; label: string; language?: Language }[];
   value: Id;
   onChange: (id: Id) => void;
 }
@@ -25,7 +27,11 @@ export function SegmentedControl<Id extends string>({ options, value, onChange }
             accessibilityLabel={option.label}
             accessibilityState={{ selected }}
             style={[styles.segment, selected && styles.selected]}>
-            <AppText variant="label" color={selected ? 'textOnPrimary' : 'textSecondary'} numberOfLines={1}>
+            <AppText
+              variant="label"
+              language={option.language}
+              color={selected ? 'textOnPrimary' : 'textSecondary'}
+              numberOfLines={1}>
               {option.label}
             </AppText>
           </Pressable>

@@ -1,5 +1,6 @@
 import { awaitsTableRelease } from '@/features/orders/orderLogic';
 import { displayStatus, findOrderHoldingTable } from '@/features/orders/orderSelectors';
+import { t } from '@/i18n';
 import type { Order, RestaurantTable, TableArea, TableStatus, Timestamp } from '@/types';
 
 /** The only place table status comes from: the order holding the table. */
@@ -43,4 +44,4 @@ export function countTables(views: TableView[]) {
   return { total: views.length, available, active: views.length - available };
 }
 
-export const areaLabel = (area: TableArea) => (area === 'AC' ? 'AC Hall' : 'Non-AC Hall');
+export const areaLabel = (area: TableArea) => t(area === 'AC' ? 'AC Hall' : 'Non-AC Hall');
