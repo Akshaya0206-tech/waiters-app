@@ -1,0 +1,35 @@
+export const colors = {
+  primary: '#16324F',
+  primaryDark: '#10253A',
+  /** Navy tint for selected surfaces and quiet icon buttons. */
+  primarySoft: '#EDF1F5',
+  background: '#F8F7F4',
+  surface: '#FFFFFF',
+  text: '#172B3A',
+  textSecondary: '#64748B',
+  textOnPrimary: '#FFFFFF',
+  textOnPrimaryMuted: '#B9C7D6',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
+  success: '#0F7B5A',
+  successBackground: '#E8F5EF',
+  warning: '#B45309',
+  warningBackground: '#FFF4E0',
+  error: '#C2410C',
+  errorBackground: '#FFF0EB',
+  occupied: '#3977B5',
+  /** Darker occupied blue, used only where small text needs AA contrast. */
+  occupiedText: '#2A5F94',
+  occupiedBackground: '#EAF2FC',
+  billing: '#8054B3',
+  billingBackground: '#F2EBFA',
+  cleaning: '#0E7490',
+  cleaningBackground: '#E0F3F7',
+  progressOnPrimary: '#5CC9A0',
+  trackOnPrimary: 'rgba(255,255,255,0.18)',
+  disabledBackground: '#E9EDF2',
+  disabledText: '#7A8797',
+  scrim: 'rgba(16,37,58,0.48)',
+} as const;
+
+export type ColorName = keyof typeof colors;
